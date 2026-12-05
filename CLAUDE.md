@@ -43,20 +43,22 @@ python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/pytest -q
 
 # Pipeline. Raw Synthea bundles -> PatientFacts -> Gap[] -> one UI payload.
-.venv/bin/tandem normalize            # data/raw/synthea_fhir/ -> data/panel/panel.json
+.venv/bin/tandem normalize data/raw/synthea_fhir
 .venv/bin/tandem gaps                 # print computed gaps for the panel
 .venv/bin/tandem payload -o web/payload.json
+.venv/bin/tandem serve                # http://127.0.0.1:8765/provider
 
 # iOS. project.yml is the source of truth; the .xcodeproj is generated.
+mkdir -p ios/Tandem/Resources
 cp web/payload.json ios/Tandem/Resources/payload.json   # the app needs it bundled
 cd ios && xcodegen generate                              # brew install xcodegen
 xcodebuild -project Tandem.xcodeproj -scheme Tandem -sdk iphonesimulator \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -configuration Debug build
+  -destination 'generic/platform=iOS Simulator' -configuration Debug build
 
-# Run it. `-patient` / `-provider` opens straight into one side.
+# Run the patient app.
 xcrun simctl boot "iPhone 17 Pro"; open -a Simulator
 xcrun simctl install "iPhone 17 Pro" <DerivedData>/Build/Products/Debug-iphonesimulator/Tandem.app
-xcrun simctl launch "iPhone 17 Pro" health.tandem.app -patient
+xcrun simctl launch "iPhone 17 Pro" health.tandem.app
 ```
 
 Both `web/payload.json` and the bundled copy are generated and git-ignored, so a

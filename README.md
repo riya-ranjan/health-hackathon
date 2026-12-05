@@ -30,6 +30,13 @@ selected.
 ./demo.sh provider   # provider panel on the phone (fallback only)
 ```
 
+With an existing `web/payload.json`, run `.venv/bin/tandem serve` to serve the
+clinician panel without rebuilding the payload.
+
+**Clinician web demo:** With the editable dev install and a normalized Synthea panel, run
+`.venv/bin/tandem serve` and open [localhost:8765/clinician](http://127.0.0.1:8765/clinician).
+See the [visit-prep integration guide](docs/visit-prep-api.md) for setup and the iPhone mock data contract.
+
 ---
 
 ## The core design decision: what the model is *not* allowed to do

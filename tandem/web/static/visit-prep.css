@@ -1,0 +1,45 @@
+.prep-stack { display: grid; gap: var(--space-4); }
+.prep-page { display: grid; gap: var(--space-6); }
+.prep-title, .prep-section-title, .prep-card-title { line-height: 1.2; margin: 0; }
+.prep-title { font-size: var(--font-size-page); letter-spacing: -.035em; }
+.prep-section-title { font-size: var(--font-size-section); letter-spacing: -.02em; }
+.prep-card-title { font-size: 1.05rem; }
+.prep-text { margin: 0; overflow-wrap: anywhere; }
+.prep-meta { margin: 0; color: var(--color-text-muted); font-size: var(--font-size-label); overflow-wrap: anywhere; }
+.prep-kicker { margin: 0 0 var(--space-1); font-size: var(--font-size-label); font-weight: 700; color: var(--color-primary); }
+.prep-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.prep-split { display: flex; justify-content: space-between; align-items: start; gap: var(--space-4); flex-wrap: wrap; }
+.prep-two { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; gap: var(--space-4); }
+.prep-badge { display: inline-block; border-radius: var(--radius-pill); background: var(--color-surface-muted); padding: 2px 10px; font-size: var(--font-size-label); font-weight: 650; }
+.prep-badge-warning { background: var(--color-warning-bg); color: var(--color-warning); }
+.prep-badge-success { background: var(--color-success-bg); color: var(--color-success); }
+.prep-queue { display: grid; gap: var(--space-3); }
+.prep-queue-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto; align-items: center; gap: var(--space-4); padding-block: var(--space-4); }
+.prep-queue-row + .prep-queue-row { border-top: 1px solid var(--color-border); }
+.prep-queue-row:first-child { padding-top: 0; }
+.prep-queue-row:last-child { padding-bottom: 0; }
+.prep-filter { border: 1px solid var(--color-border); padding: var(--space-3) var(--space-4); border-radius: var(--radius-card); background: var(--color-surface); }
+.prep-filter legend { font-weight: 650; margin-inline-start: var(--space-1); padding-inline: var(--space-1); }
+.prep-option { display: inline-flex; cursor: pointer; align-items: center; gap: var(--space-1); min-height: var(--target-clinician); padding-inline: var(--space-2); }
+.prep-option input { accent-color: var(--color-primary); }
+.prep-issue { margin-block-start: var(--space-3); padding-block-start: var(--space-3); border-top: 1px solid var(--color-border); }
+.prep-detail { margin-block-start: var(--space-3); }
+.prep-detail summary { display: list-item; min-height: var(--target-clinician); padding-block: 10px; cursor: pointer; color: var(--color-primary); font-weight: 650; }
+.prep-reading { border-left: 2px solid var(--color-border); padding-inline-start: var(--space-3); margin-block: var(--space-3); }
+.prep-reading:target { border-color: var(--color-primary); background: var(--color-surface-muted); }
+.prep-metric-source { padding-block: var(--space-3); border-top: 1px solid var(--color-border); }
+.prep-metric-values { margin: var(--space-1) 0; font-size: 1.22rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.prep-chart { margin: var(--space-2) 0; }
+.prep-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.prep-chart text { fill: var(--color-text-muted); font-size: 12px; font-family: var(--font-sans); }
+.prep-chart line { stroke: var(--color-border); }
+.prep-chart polyline { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+.prep-card-note { background: var(--color-surface-muted); border-left: 3px solid var(--color-primary); padding: var(--space-3); border-radius: var(--radius-control); }
+.prep-review p { margin-block-start: var(--space-1); text-align: end; }
+.prep-draft { width: 100%; min-height: 110px; padding: var(--space-3); border: 1px solid var(--color-control-border); border-radius: var(--radius-control); resize: vertical; }
+@media (max-width: 780px) {
+  .prep-two { grid-template-columns: minmax(0, 1fr); }
+  .prep-queue-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .prep-queue-row .care-button { justify-self: start; }
+  .prep-review p { text-align: start; }
+}

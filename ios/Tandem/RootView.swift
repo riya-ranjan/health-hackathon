@@ -33,7 +33,7 @@ struct RootView: View {
     }
 }
 
-/// The patient side. Three screens, no clinical interpretation on any of them.
+/// The patient side. No clinical interpretation on any screen.
 struct PatientTabsView: View {
     let payload: Payload
     let store: AccountStore
@@ -51,8 +51,12 @@ struct PatientTabsView: View {
             TabView {
                 PatientTodayView(patient: patient, payload: payload, store: store)
                     .tabItem { Label("Today", systemImage: "checkmark.circle") }
+                CoachView(patient: patient)
+                    .tabItem { Label("Coach", systemImage: "bubble.left.and.bubble.right") }
                 LogReadingView(patient: patient)
                     .tabItem { Label("Log", systemImage: "square.and.pencil") }
+                VisitsView(patientID: patient.id)
+                    .tabItem { Label("Visits", systemImage: "video") }
                 RewardsView(patient: patient, payload: payload)
                     .tabItem { Label("Support", systemImage: "gift") }
             }

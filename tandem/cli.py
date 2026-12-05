@@ -2,6 +2,7 @@
   tandem normalize <bundle_dir> [-o data/panel/panel.json]   FHIR bundles -> panel
   tandem gaps [--panel ...] [--as-of YYYY-MM-DD]             print panel gap summary
   tandem payload [-o web/payload.json]                       build the UI payload
+  tandem serve                                              run the clinician web demo
 """
 from __future__ import annotations
 
@@ -30,6 +31,9 @@ def main(argv: list[str] | None = None) -> int:
     y.add_argument("--panel", default="data/panel/panel.json")
     y.add_argument("-o", "--out", default="web/payload.json")
     y.add_argument("--as-of", default=date.today().isoformat())
+    s = sub.add_parser("serve", help="Run the synthetic clinician web demo")
+    s.add_argument("--panel", default="data/panel/panel.json")
+    s.add_argument("--as-of", default=date.today().isoformat())
 
     args = p.parse_args(argv)
 
@@ -70,6 +74,11 @@ def main(argv: list[str] | None = None) -> int:
         data = json.loads(out.read_text())
         print(f"Wrote {out} ({size:.2f} MB)  worklist={len(data['worklist'])} "
               f"patients={len(data['patients'])} backend={data['model_backend']}")
+        return 0
+
+    if args.cmd == "serve":
+        from .web.server import serve
+        serve(args.panel, date.fromisoformat(args.as_of))
         return 0
 
     return 1

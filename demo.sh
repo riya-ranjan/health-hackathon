@@ -33,10 +33,16 @@ if [ ! -f data/panel/panel.json ]; then
   # Synthea cannot produce poor glycemic control; this makes HbA1c demoable and
   # records what it changed in data/panel/adjustments.json, which the app shows.
   say "Applying the documented HbA1c adjustment"
-  python3 -I scripts/adjust_hba1c.py --year "$(date +%Y)"
+  .venv/bin/python -I scripts/adjust_hba1c.py --year "$(date +%Y)"
 fi
 say "Building payload"
 .venv/bin/tandem payload -o web/payload.json
+
+if [ "$MODE" = provider ]; then
+  exec .venv/bin/tandem serve
+fi
+
+mkdir -p ios/Tandem/Resources
 cp web/payload.json ios/Tandem/Resources/payload.json
 
 # The provider panel is a static page over the same payload; nothing to build.
@@ -51,18 +57,17 @@ if [ "$MODE" = "web" ]; then
 fi
 
 # 2. The Xcode project is generated, not committed.
-if [ ! -d ios/Tandem.xcodeproj ]; then
-  say "Generating Xcode project"
-  (cd ios && xcodegen generate)
-fi
+say "Generating Xcode project"
+(cd ios && xcodegen generate)
 
 say "Building app"
 xcodebuild -project ios/Tandem.xcodeproj -scheme Tandem \
-  -sdk iphonesimulator -destination "platform=iOS Simulator,name=$DEVICE" \
+  -sdk iphonesimulator -destination "generic/platform=iOS Simulator" \
   -configuration Debug build -quiet
 
 APP=$(xcodebuild -project ios/Tandem.xcodeproj -scheme Tandem \
-  -sdk iphonesimulator -configuration Debug -showBuildSettings 2>/dev/null \
+  -sdk iphonesimulator -destination "generic/platform=iOS Simulator" \
+  -configuration Debug -showBuildSettings 2>/dev/null \
   | awk -F' = ' '/ BUILT_PRODUCTS_DIR /{print $2}' | head -1)/Tandem.app
 [ -d "$APP" ] || { echo "built app not found at $APP" >&2; exit 1; }
 
@@ -79,5 +84,5 @@ xcrun simctl terminate "$DEVICE" "$BUNDLE" 2>/dev/null || true
 say "Installing"
 xcrun simctl install "$DEVICE" "$APP"
 say "Launching ($MODE)"
-xcrun simctl launch "$DEVICE" "$BUNDLE" "$ARG" >/dev/null
+xcrun simctl launch "$DEVICE" "$BUNDLE" >/dev/null
 say "Running."
