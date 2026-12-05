@@ -31,9 +31,19 @@ struct RootView: View {
 struct PatientTabsView: View {
     let payload: Payload
     let store: AccountStore
+    @State private var tab = PatientTabsView.initialTab()
 
     /// The record this account is linked to, falling back to the top of the
     /// worklist so the demo always has something to show.
+    /// `-coach`, `-log`, `-visits`, `-support` open straight to one tab, so a
+    /// walkthrough does not start with tapping.
+    private static func initialTab() -> Int {
+        let args = ProcessInfo.processInfo.arguments
+        for (flag, index) in [("-coach", 1), ("-log", 2), ("-visits", 3), ("-support", 4)]
+        where args.contains(flag) { return index }
+        return 0
+    }
+
     private var patient: Patient? {
         if let id = store.account?.linkedPatientId, let p = payload.patients[id] { return p }
         guard let first = payload.worklist.first else { return nil }
@@ -42,18 +52,23 @@ struct PatientTabsView: View {
 
     var body: some View {
         if let patient {
-            TabView {
+            TabView(selection: $tab) {
                 Group {
                     PatientTodayView(patient: patient, payload: payload, store: store)
                         .tabItem { Label("Today", systemImage: "checkmark.circle") }
+                        .tag(0)
                     CoachView(patient: patient)
                         .tabItem { Label("Coach", systemImage: "bubble.left.and.bubble.right") }
+                        .tag(1)
                     LogReadingView(patient: patient)
                         .tabItem { Label("Log", systemImage: "square.and.pencil") }
+                        .tag(2)
                     VisitsView(patientID: patient.id)
                         .tabItem { Label("Visits", systemImage: "video") }
+                        .tag(3)
                     RewardsView(patient: patient, payload: payload)
                         .tabItem { Label("Support", systemImage: "gift") }
+                        .tag(4)
                 }
                 .toolbarBackground(CoachTokens.surface, for: .tabBar)
                 .toolbarBackground(.visible, for: .tabBar)

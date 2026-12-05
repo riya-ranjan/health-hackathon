@@ -16,12 +16,21 @@ struct CoachView: View {
     @State private var showProgress = false
     @State private var showReview = false
     @State private var publishTask: Task<Void, Never>?
+    @State private var voice = CoachVoice()
     @FocusState private var composerFocused: Bool
 
     private struct Message: Identifiable {
         let id = UUID()
         let text: String
         var fromPatient = false
+    }
+
+    /// Every coach-authored line goes through here, which is also the only
+    /// place speech is triggered. Patient messages append directly and are
+    /// never spoken or sent for synthesis.
+    private func say(_ text: String) {
+        messages.append(Message(text: text, fromPatient: false))
+        voice.speak(text)
     }
 
     private struct Pending {
@@ -62,11 +71,12 @@ struct CoachView: View {
             HStack(alignment: .center, spacing: CoachTokens.space3) {
                 title
                 Spacer()
+                voiceButton
                 progressButton
             }
             VStack(alignment: .leading, spacing: CoachTokens.space2) {
                 title
-                progressButton
+                HStack(spacing: CoachTokens.space2) { voiceButton; progressButton }
             }
         }
         .frame(maxWidth: CoachTokens.patientWidth)
@@ -84,6 +94,30 @@ struct CoachView: View {
                 .foregroundStyle(CoachTokens.muted)
         }
         .fixedSize(horizontal: true, vertical: false)
+    }
+
+    /// Reads the coach's lines aloud. Off by default: nobody wants a phone
+    /// talking without being asked, least of all in a waiting room.
+    private var voiceButton: some View {
+        Button {
+            voice.enabled.toggle()
+            if voice.enabled {
+                if let line = messages.last(where: { !$0.fromPatient })?.text {
+                    voice.speak(line)
+                }
+            }
+        } label: {
+            Label(voice.enabled ? "Voice on" : "Voice",
+                  systemImage: voice.enabled ? "speaker.wave.2.fill" : "speaker.slash")
+                .font(CoachTokens.label.weight(.semibold))
+                .padding(.horizontal, CoachTokens.space3)
+                .frame(minHeight: CoachTokens.patientTarget)
+                .background(voice.enabled ? CoachTokens.primary.opacity(0.14) : CoachTokens.surfaceMuted,
+                            in: RoundedRectangle(cornerRadius: CoachTokens.controlRadius))
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityLabel(voice.enabled ? "Turn the spoken coach off" : "Turn the spoken coach on")
+        .accessibilityHint("Reads the coach's messages aloud. Your own replies are never sent for speech.")
     }
 
     private var progressButton: some View {
@@ -289,14 +323,14 @@ struct CoachView: View {
         let greeting = "Hi, \(firstName). Let’s check in. You can answer in your own words or skip a question."
         let plan = record.carePlan.map { " Your care plan lists \($0.movementMinutesPerDay) minutes of movement a day." } ?? ""
         let bpPrompt = patient.trends.systolic.isEmpty ? "" : " Your record has past blood pressure readings. Here you can add readings from home."
-        messages.append(Message(text: greeting + (plan.isEmpty ? bpPrompt : plan)))
+        say(greeting + (plan.isEmpty ? bpPrompt : plan))
         askNext()
     }
 
     private func ask(about choice: CoachTopic?) {
         topic = choice
         let text = choice?.question ?? "That’s it for today’s check-in. You can still add something or open Progress to see your reports."
-        messages.append(Message(text: text))
+        say(text)
     }
 
     private func askNext() {
@@ -325,7 +359,7 @@ struct CoachView: View {
             let next = proposal.needsClarification.first ?? topic
             let help = next.map { "I couldn’t pick out a detail to save. Try a short reply like “\($0.example),” or choose a topic." }
                 ?? "I couldn’t pick out a detail to save. Choose a topic to try again."
-            messages.append(Message(text: help))
+            say(help)
             return
         }
         draft = ""
@@ -349,7 +383,7 @@ struct CoachView: View {
         guard save(entry) else { return }
         self.pending = nil
         replacing = nil
-        messages.append(Message(text: "Saved as your report. To have a clinician look at it, use the demo review request. This chat does not give medical advice."))
+        say("Saved as your report. To have a clinician look at it, use the demo review request. This chat does not give medical advice.")
         AccessibilityNotification.Announcement("Check-in saved.").post()
         askNext()
     }
@@ -369,7 +403,7 @@ struct CoachView: View {
 
     private func requestReview() {
         guard save(CoachEntry(capture: CoachCapture(), requestedReview: true)) else { return }
-        messages.append(Message(text: "Demo review request saved. No clinician was contacted. If you need urgent help, call 911."))
+        say("Demo review request saved. No clinician was contacted. If you need urgent help, call 911.")
     }
 
     private func save(_ entry: CoachEntry) -> Bool {
