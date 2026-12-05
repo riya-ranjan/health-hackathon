@@ -6,14 +6,22 @@
   <title>Visit prep · Tandem</title>
   <link rel="stylesheet" href="/static/tokens.css">
   <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/ehr.css">
   <link rel="stylesheet" href="/static/visit-prep.css">
   <script src="/static/nav.js" defer></script>
   <script src="/static/visit-prep.js" defer></script>
 </head>
-<body class="care-shell care-shell--clinician">
-  <div id="app-nav"></div>
-  <main id="main" class="app-content" tabindex="-1">
-    <p role="status">Loading visit preparation…</p>
+<body class="care-shell care-shell--clinician ehr-shell">
+  <a class="app-skip" href="#main">Skip to visit prep</a>
+  <aside class="ehr-sidebar" data-ehr-sidebar></aside>
+  <main id="main" class="ehr-content" tabindex="-1">
+    <div class="ehr-toolbar">
+      <form action="/clinician" role="search">
+        <input class="ehr-search" type="search" name="search" placeholder="Search appointments" aria-label="Search appointments">
+      </form>
+      <details class="ehr-demo" data-ehr-demo></details>
+    </div>
+    <div id="prep-content"><p role="status">Loading visit preparation…</p></div>
   </main>
 </body>
 </html>

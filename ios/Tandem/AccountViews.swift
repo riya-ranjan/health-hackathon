@@ -16,14 +16,9 @@ struct WelcomeView: View {
                 VStack(alignment: .leading, spacing: CoachTokens.space6) {
                     Spacer(minLength: 0)
 
-                    VStack(alignment: .leading, spacing: CoachTokens.space2) {
-                        Text("Tandem")
-                            .font(CoachTokens.page)
-                            .accessibilityAddTraits(.isHeader)
-                        Text("Your care, in plain language.")
-                            .font(CoachTokens.patientBody)
-                            .foregroundStyle(CoachTokens.muted)
-                    }
+                    Text("Tandem")
+                        .font(CoachTokens.page)
+                        .accessibilityAddTraits(.isHeader)
 
                     Spacer(minLength: 0)
 
@@ -97,8 +92,7 @@ struct SignUpView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(CoachTokens.space3)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(CoachTokens.dangerBackground,
-                                        in: RoundedRectangle(cornerRadius: CoachTokens.controlRadius))
+                            .modifier(PatientNoticeSurface(accent: CoachTokens.danger, fill: CoachTokens.dangerBackground))
                     }
 
                     Button("Continue", action: submit)
@@ -122,6 +116,7 @@ struct SignUpView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: {
                         Text("Cancel")
+                            .font(CoachTokens.patientBodyStrong)
                             .frame(minWidth: CoachTokens.patientTarget, minHeight: CoachTokens.patientTarget)
                     }
                 }
@@ -137,7 +132,7 @@ struct SignUpView: View {
                        keyboard: UIKeyboardType = .default) -> some View {
         VStack(alignment: .leading, spacing: CoachTokens.space2) {
             Text(label)
-                .font(CoachTokens.label.weight(.semibold))
+                .font(CoachTokens.labelStrong)
                 .foregroundStyle(Theme.muted)
                 .accessibilityHidden(true)
             TextField(label, text: text, prompt: Text(hint).foregroundStyle(CoachTokens.muted))
@@ -154,7 +149,7 @@ struct SignUpView: View {
                 .background(CoachTokens.surface, in: RoundedRectangle(cornerRadius: CoachTokens.controlRadius))
                 .overlay {
                     RoundedRectangle(cornerRadius: CoachTokens.controlRadius)
-                        .strokeBorder(focus == focused ? CoachTokens.primary : CoachTokens.controlBorder,
+                        .strokeBorder(focus == focused ? Theme.focus : CoachTokens.controlBorder,
                                       lineWidth: focus == focused ? 2 : 1)
                         .allowsHitTesting(false)
                 }
@@ -221,6 +216,7 @@ struct AccountSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button { dismiss() } label: {
                         Text("Done")
+                            .font(CoachTokens.patientBodyStrong)
                             .frame(minWidth: CoachTokens.patientTarget, minHeight: CoachTokens.patientTarget)
                     }
                 }

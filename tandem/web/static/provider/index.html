@@ -6,14 +6,20 @@
   <title>Clinician panel · Tandem</title>
   <link rel="stylesheet" href="/static/tokens.css">
   <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/ehr.css">
   <link rel="stylesheet" href="/static/provider/provider.css">
   <script src="/static/nav.js" defer></script>
   <script src="/static/provider/provider.js" type="module"></script>
 </head>
-<body class="care-shell care-shell--clinician">
-  <header data-clinician-nav></header>
-  <main class="provider-content" id="main">
-    <p role="status">Loading panel…</p>
+<body class="care-shell care-shell--clinician ehr-shell">
+  <a class="app-skip" href="#main">Skip to panel</a>
+  <aside class="ehr-sidebar" data-ehr-sidebar></aside>
+  <main class="ehr-content" id="main" tabindex="-1">
+    <div class="ehr-toolbar">
+      <input class="ehr-search" type="search" placeholder="Search patients or diagnoses" aria-label="Search patients or diagnoses">
+      <details class="ehr-demo" data-ehr-demo></details>
+    </div>
+    <div id="panel-content"><p role="status">Loading panel…</p></div>
   </main>
   <noscript>The clinician panel requires JavaScript.</noscript>
 </body>

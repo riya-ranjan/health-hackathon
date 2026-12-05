@@ -1,19 +1,16 @@
 (() => {
-  const container = document.querySelector("#app-nav, [data-clinician-nav]");
-  if (!container) return;
-  const header = document.createElement("header");
-  header.className = "app-header";
-  header.innerHTML = `
-    <a class="app-skip" href="#main">Skip to content</a>
-    <div class="app-header-inner">
-      <a class="app-brand" href="/clinician">Tandem</a>
-      <nav aria-label="Clinician workspace">
-        <a href="/provider">Panel</a>
-        <a href="/clinician">Visit prep</a>
-      </nav>
-      <span class="app-demo">Synthetic demo</span>
-    </div>`;
+  const sidebar = document.querySelector("[data-ehr-sidebar]");
+  if (!sidebar) return;
+  sidebar.innerHTML = `
+    <a class="ehr-brand" href="/provider"><span aria-hidden="true">+</span> Tandem</a>
+    <p class="ehr-side-label">WORKSPACE</p>
+    <nav aria-label="Clinician workspace">
+      <a href="/provider"><span aria-hidden="true">▦</span> Panel</a>
+      <a href="/clinician"><span aria-hidden="true">▤</span> Visit prep</a>
+    </nav>
+    <div class="ehr-profile"><span aria-hidden="true">MC</span><div><strong>Dr. Maya Chen</strong><small>Demo clinician</small></div></div>`;
   const active = location.pathname.startsWith("/provider") ? "/provider" : "/clinician";
-  header.querySelector(`nav a[href="${active}"]`).setAttribute("aria-current", "page");
-  container.replaceChildren(header);
+  sidebar.querySelector(`nav a[href="${active}"]`).setAttribute("aria-current", "page");
+  const demo = document.querySelector("[data-ehr-demo]");
+  demo.innerHTML = '<summary>Synthetic demo</summary><p>Panel management · not for time-critical decisions.</p>';
 })();

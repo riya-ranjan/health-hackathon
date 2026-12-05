@@ -1,25 +1,32 @@
 import SwiftUI
 
 enum VisitTokens {
-    static let canvas = Color(hex: 0xF7F9F8)
-    static let surface = Color(hex: 0xFFFFFF)
-    static let mutedSurface = Color(hex: 0xEAF3F0)
-    static let primary = Color(hex: 0x176B60)
-    static let pressed = Color(hex: 0x12564D)
-    static let text = Color(hex: 0x172B2B)
-    static let muted = Color(hex: 0x526563)
-    static let border = Color(hex: 0xD8E2DF)
-    static let controlBorder = Color(hex: 0x758983)
-    static let success = Color(hex: 0x176B48)
-    static let successBackground = Color(hex: 0xE5F4EA)
-    static let warning = Color(hex: 0x805000)
-    static let warningBackground = Color(hex: 0xFFF3D6)
-    static let danger = Color(hex: 0xA12632)
-    static let dangerBackground = Color(hex: 0xFCE9EA)
-    static let controlRadius: CGFloat = 10
-    static let cardRadius: CGFloat = 16
-    static let touchTarget: CGFloat = 48
-    static let contentWidth: CGFloat = 760
+    static let canvas = Theme.ground
+    static let surface = Theme.card
+    static let mutedSurface = Theme.mutedSurface
+    static let primary = Theme.primary
+    static let pressed = Theme.primaryPressed
+    static let text = Theme.ink
+    static let muted = Theme.muted
+    static let border = Theme.hairline
+    static let controlBorder = Theme.controlBorder
+    static let success = Theme.green
+    static let successBackground = Theme.successBackground
+    static let warning = Theme.warning
+    static let warningBackground = Theme.warningBackground
+    static let danger = Theme.danger
+    static let dangerBackground = Theme.dangerBackground
+    static let controlRadius = Theme.controlRadius
+    static let cardRadius = Theme.cardRadius
+    static let touchTarget = Theme.patientTarget
+    static let contentWidth = Theme.patientWidth
+    static let body = PatientTypography.body
+    static let bodyStrong = PatientTypography.bodyStrong
+    static let label = PatientTypography.label
+    static let labelStrong = PatientTypography.labelStrong
+    static let section = PatientTypography.section
+    static let page = PatientTypography.page
+    static let appointmentTitle = PatientTypography.font(20, .semibold, relativeTo: .title3)
 }
 
 struct VisitCard<Content: View>: View {
@@ -27,7 +34,7 @@ struct VisitCard<Content: View>: View {
 
     var body: some View {
         content
-            .padding(16)
+            .padding(Theme.space4)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(VisitTokens.surface, in: RoundedRectangle(cornerRadius: VisitTokens.cardRadius))
             .overlay {
@@ -40,10 +47,8 @@ struct VisitCard<Content: View>: View {
 
 struct VisitSectionTitle: View {
     let title: String
-    @ScaledMetric(relativeTo: .title2) private var size = 22.0
-
     var body: some View {
-        Text(title).font(.system(size: size, weight: .semibold))
+        Text(title).font(VisitTokens.section)
             .accessibilityAddTraits(.isHeader)
     }
 }

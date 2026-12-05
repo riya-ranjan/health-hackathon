@@ -26,6 +26,7 @@ struct CoachObservationSnapshot: Encodable {
         let flag: String
         let source = "ai_coach_mock"
         let provenance = "patient_report"
+        let confirmationStatus = "confirmed"
     }
 
     struct Goal: Encodable {
@@ -135,7 +136,7 @@ struct MockCoachObservationSink: CoachObservationSink {
     func publish(_ snapshot: CoachObservationSnapshot) async throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try snapshot.encoded().write(to: directory.appendingPathComponent("coach_observations.json"),
-                                     options: .atomic)
+                                     options: [.atomic, .completeFileProtection])
     }
 }
 

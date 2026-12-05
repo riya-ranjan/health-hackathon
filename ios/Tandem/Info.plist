@@ -26,6 +26,13 @@
 	<string>Tandem uses the microphone so you can speak your check-in to the health coach instead of typing it.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Your speech is turned into text on this device so the coach can read your check-in. Recordings are not saved or sent anywhere.</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>IBMPlexSans-Regular.ttf</string>
+		<string>IBMPlexSans-Medium.ttf</string>
+		<string>IBMPlexSans-SemiBold.ttf</string>
+		<string>IBMPlexSans-Bold.ttf</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>

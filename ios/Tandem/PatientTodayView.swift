@@ -32,14 +32,9 @@ struct PatientTodayView: View {
 
     private var header: some View {
         HStack(alignment: .top, spacing: CoachTokens.space3) {
-            VStack(alignment: .leading, spacing: CoachTokens.space1) {
-                Text(greeting)
-                    .font(CoachTokens.page)
-                    .accessibilityAddTraits(.isHeader)
-                Text("From your care team")
-                    .font(CoachTokens.patientBody)
-                    .foregroundStyle(CoachTokens.muted)
-            }
+            Text(greeting)
+                .font(CoachTokens.page)
+                .accessibilityAddTraits(.isHeader)
             Spacer()
             Button { showAccount = true } label: {
                 Image(systemName: "person.crop.circle")
@@ -89,11 +84,9 @@ struct PatientTodayView: View {
     }
 
     private var allClear: some View {
-        CoachCard(tint: VisitTokens.successBackground) {
+        CoachCard {
             VStack(alignment: .leading, spacing: CoachTokens.space1) {
-                Text("Nothing due")
-                    .font(CoachTokens.patientBody.weight(.semibold))
-                    .foregroundStyle(VisitTokens.success)
+                PatientStatusChip(text: "Nothing due", foreground: Theme.green, background: Theme.successBackground)
                 Text("Your care team will be in touch.")
                     .font(CoachTokens.patientBody)
                     .foregroundStyle(CoachTokens.muted)

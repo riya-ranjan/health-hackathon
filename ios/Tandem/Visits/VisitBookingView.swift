@@ -5,6 +5,7 @@ struct VisitBookingView: View {
     let original: VisitAppointment?
     let onBooked: (VisitAppointment) -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var clinician: VisitClinician
     @State private var selection: Date?
     @State private var now = Date.now
@@ -26,6 +27,19 @@ struct VisitBookingView: View {
         let date = visitDateStyle(calendar.timeZone.identifier)
         let slots = store.availability(for: clinician, now: now, calendar: calendar)
         let days = Dictionary(grouping: slots, by: { calendar.startOfDay(for: $0) })
+        let orderedDays = days.keys.sorted()
+        ScrollViewReader { scroll in
+            bookingPage(days: days, orderedDays: orderedDays, date: date)
+                .onChange(of: daysShown) { previousCount, newCount in
+                    guard newCount > previousCount, orderedDays.indices.contains(previousCount) else { return }
+                    withAnimation(reduceMotion ? nil : .default) {
+                        scroll.scrollTo(orderedDays[previousCount], anchor: .top)
+                    }
+                }
+        }
+    }
+
+    private func bookingPage(days: [Date: [Date]], orderedDays: [Date], date: Date.FormatStyle) -> some View {
         VisitPage {
             VisitHeading(title: original == nil ? "Schedule a visit" : "Reschedule visit",
                          subtitle: "Choose your clinician and an available time for a 20-minute video visit.")
@@ -43,8 +57,8 @@ struct VisitBookingView: View {
                                 .foregroundStyle(VisitTokens.primary)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(candidate.displayName).fontWeight(.semibold)
-                                Text(candidate.specialty).font(.subheadline).foregroundStyle(VisitTokens.muted)
+                                Text(candidate.displayName).font(VisitTokens.bodyStrong)
+                                Text(candidate.specialty).font(VisitTokens.label).foregroundStyle(VisitTokens.muted)
                             }
                             Spacer(minLength: 0)
                         }
@@ -65,21 +79,22 @@ struct VisitBookingView: View {
             VStack(alignment: .leading, spacing: 12) {
                 VisitSectionTitle(title: "2. Pick a time")
                 Text("Times shown in \(calendar.timeZone.localizedName(for: .generic, locale: .current) ?? calendar.timeZone.identifier).")
-                    .font(.subheadline)
+                    .font(VisitTokens.label)
                     .foregroundStyle(VisitTokens.muted)
                 if days.isEmpty {
                     VisitCard { Text("No times are available. Try another clinician.") }
                 }
-                ForEach(Array(days.keys.sorted().prefix(daysShown)), id: \.self) { day in
+                ForEach(Array(orderedDays.prefix(daysShown)), id: \.self) { day in
                     VStack(alignment: .leading, spacing: 8) {
                         Text(day, format: date.weekday(.wide).month(.abbreviated).day())
-                            .fontWeight(.semibold)
+                            .font(VisitTokens.bodyStrong)
                             .accessibilityAddTraits(.isHeader)
                         ViewThatFits(in: .horizontal) {
                             HStack(spacing: 8) { times(days[day, default: []], date: date, horizontal: true) }
                             VStack(spacing: 8) { times(days[day, default: []], date: date, horizontal: false) }
                         }
                     }
+                    .id(day)
                 }
                 if days.count > daysShown {
                     Button("Show more dates") { daysShown += 2 }

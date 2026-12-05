@@ -11,6 +11,7 @@ struct VisitsView: View {
     }
 
     let patientID: String
+    var startBooking = false
     @State private var store: (any AppointmentService)?
     @State private var path: [Route] = []
 
@@ -39,26 +40,22 @@ struct VisitsView: View {
             }
         }
         .task(id: patientID) {
-            path = []
             store = MockAppointmentService(patientID: patientID, export: .demo)
+            path = startBooking ? [.booking(nil)] : []
         }
         .tint(VisitTokens.primary)
     }
 
     private func home(_ store: any AppointmentService, now: Date) -> some View {
         VisitPage {
-            VisitHeading(
-                title: "Virtual visits",
-                subtitle: "Book a video appointment with the demo care team.",
-                icon: "video"
-            )
+            VisitHeading(title: "Virtual visits", icon: "video")
             VStack(alignment: .leading, spacing: 12) {
                 VisitSectionTitle(title: "Upcoming visits")
                 let upcoming = store.upcoming(at: now)
                 if upcoming.isEmpty {
                     VisitCard {
                         Text("You don’t have any visits scheduled.")
-                            .font(.body)
+                            .font(VisitTokens.body)
                     }
                 }
                 ForEach(upcoming) { appointment in
@@ -148,7 +145,6 @@ struct VisitsView: View {
 
 struct VisitPage<Content: View>: View {
     @ViewBuilder var content: Content
-    @ScaledMetric(relativeTo: .body) private var bodySize = 18.0
 
     var body: some View {
         ScrollView {
@@ -161,31 +157,32 @@ struct VisitPage<Content: View>: View {
         }
         .background(VisitTokens.canvas)
         .foregroundStyle(VisitTokens.text)
-        .font(.system(size: bodySize))
+        .font(VisitTokens.body)
     }
 }
 
 struct VisitHeading: View {
     let title: String
-    let subtitle: String
+    var subtitle: String? = nil
     var icon: String? = nil
-    @ScaledMetric(relativeTo: .largeTitle) private var titleSize = 32.0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let icon {
                 Image(systemName: icon)
                     .font(.title2.weight(.semibold))
-                    .frame(width: 48, height: 48)
-                    .background(VisitTokens.mutedSurface, in: RoundedRectangle(cornerRadius: 12))
+                    .frame(width: VisitTokens.touchTarget, height: VisitTokens.touchTarget)
+                    .background(VisitTokens.mutedSurface, in: RoundedRectangle(cornerRadius: VisitTokens.cardRadius))
                     .foregroundStyle(VisitTokens.primary)
                     .accessibilityHidden(true)
             }
             Text(title)
-                .font(.system(size: titleSize, weight: .semibold))
+                .font(VisitTokens.page)
                 .accessibilityAddTraits(.isHeader)
-            Text(subtitle)
-                .foregroundStyle(VisitTokens.muted)
+            if let subtitle {
+                Text(subtitle)
+                    .foregroundStyle(VisitTokens.muted)
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -197,16 +194,11 @@ struct VisitSummary: View {
     var body: some View {
         let date = visitDateStyle(appointment.timezone)
         VStack(alignment: .leading, spacing: 8) {
-            Text(status.text)
-                .font(.subheadline.weight(.semibold))
-                .padding(.vertical, 4)
-                .padding(.horizontal, 8)
-                .foregroundStyle(status.foreground)
-                .background(status.background, in: Capsule())
+            PatientStatusChip(text: status.text, foreground: status.foreground, background: status.background)
             Text(appointment.startAt, format: date.weekday(.wide).month(.abbreviated).day().year())
-                .font(.title3.weight(.semibold))
+                .font(VisitTokens.appointmentTitle)
             Text(appointment.startAt, format: date.hour().minute().timeZone(.specificName(.short)))
-                .fontWeight(.semibold)
+                .font(VisitTokens.bodyStrong)
             Text(appointment.clinician?.displayName ?? "Clinician not available")
                 .foregroundStyle(VisitTokens.muted)
         }
@@ -237,11 +229,10 @@ func visitDateStyle(_ timezone: String) -> Date.FormatStyle {
 struct VisitActionStyle: ButtonStyle {
     var primary = true
     @Environment(\.isEnabled) private var isEnabled
-    @ScaledMetric(relativeTo: .body) private var size = 18.0
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: size, weight: .semibold))
+            .font(VisitTokens.bodyStrong)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 12)
             .padding(.vertical, 12)

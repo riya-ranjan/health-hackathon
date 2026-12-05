@@ -1,15 +1,28 @@
-.provider-content {
-  max-width: 1328px;
-  margin: auto;
-  padding: var(--space-8) var(--space-6) var(--space-12);
-  overflow-wrap: anywhere;
+.provider-access-summary {
+  display: grid;
+  grid-template-columns: 1.8fr repeat(2, 1fr);
+  gap: 14px;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius-card);
+  background: white;
+  padding: 14px 18px;
+  margin-bottom: 16px;
 }
-.provider-content :is(h1, h2, h3, h4, p, ul, ol, dl, dd) { margin: 0; }
-.provider-content h1 { font-size: var(--font-size-page); line-height: 1.15; letter-spacing: -.025em; }
-.provider-content h2 { font-size: var(--font-size-section); line-height: 1.3; letter-spacing: -.015em; }
-.provider-content :is(h3, h4) { font-size: 1rem; line-height: 1.35; }
-.provider-content a { color: var(--color-primary); }
-.provider-content .care-button { text-decoration: none; }
+.provider-access-stat { border-left: 1px solid var(--color-border); padding-left: 14px; }
+.provider-access-stat strong { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
+.provider-access-stat small, .provider-worklist small {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+.ehr-content :is(h1, h2, h3, h4, p, ul, ol, dl, dd) { margin: 0; }
+.ehr-content h1 { font-size: var(--font-size-page); line-height: 1.15; letter-spacing: -.025em; }
+.ehr-content h2 { font-size: var(--font-size-section); line-height: 1.3; letter-spacing: -.015em; }
+.ehr-content :is(h3, h4) { font-size: 1rem; line-height: 1.35; }
+.ehr-content a { color: var(--color-primary); }
+.ehr-content .care-button { text-decoration: none; }
 .provider-page-header, .provider-patient-header, .provider-between {
   display: flex;
   justify-content: space-between;
@@ -41,21 +54,31 @@
   align-items: start;
   gap: var(--space-2);
 }
-.provider-workspace {
-  display: grid;
-  grid-template-columns: minmax(300px, 36%) minmax(0, 1fr);
-  gap: var(--space-6);
-  align-items: start;
-  margin-block: var(--space-6) var(--space-12);
+.provider-queue, .provider-selected, .provider-performance {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: white;
+  margin-bottom: 16px;
 }
-.provider-queue { position: sticky; top: var(--space-4); }
+.provider-tabs { display: flex; gap: 18px; padding: 0 16px; border-bottom: 1px solid var(--color-border); }
+.provider-tabs button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: 9px 1px;
+}
+.provider-tabs button[aria-pressed="true"] { border-color: var(--color-primary); color: var(--color-primary); font-weight: 650; }
 .provider-list-scroll {
-  max-height: calc(100dvh - 5rem);
-  overflow-y: auto;
-  padding: 6px;
-  scrollbar-gutter: stable;
+  max-height: 292px;
+  overflow: auto;
 }
-.provider-selected { min-width: 0; border-inline-start: 1px solid var(--color-border); padding-inline-start: var(--space-6); }
+.provider-queue-footer, .ehr-content .provider-empty { padding: 8px 16px; }
+.provider-queue-footer { border-top: 1px solid var(--color-border); }
+.provider-selected, .provider-performance { padding: 16px; }
+.provider-performance > summary { color: var(--color-primary); cursor: pointer; font-weight: 650; }
+.provider-performance > div { margin-block: 12px; }
 .provider-footer {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -92,31 +115,14 @@
 .provider-bar .met { background: var(--color-success); }
 .provider-bar .gap { background: var(--color-danger); }
 .provider-bar .unverifiable { background: var(--color-warning); }
-.provider-worklist { padding: 0; list-style: none; display: grid; gap: var(--space-2); }
-.provider-content .provider-row {
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) 12px;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-inline-start: 3px solid var(--color-border);
-  border-radius: var(--radius-card);
-  color: var(--color-text);
-  text-decoration: none;
-}
-.provider-content .provider-row.gap { border-inline-start-color: var(--color-danger); }
-.provider-content .provider-row.unverifiable { border-inline-start-color: var(--color-warning); }
-.provider-content .provider-row:hover { background: var(--color-surface-muted); }
-.provider-content .provider-row[aria-current] {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 1px var(--color-primary);
-  background: var(--color-surface-muted);
-}
-.provider-row-body { display: grid; gap: var(--space-2); }
-.provider-rank, .provider-arrow { color: var(--color-primary); font-weight: 700; text-align: center; }
-.provider-arrow { font-size: 1.4rem; }
+.provider-worklist { min-width: 800px; }
+.provider-worklist .provider-row:hover, .provider-row[data-selected] { background: #edf4ff; }
+.provider-patient-link { font-weight: 680; text-decoration: none; }
+.provider-patient-link:hover { text-decoration: underline; }
+.provider-rank { color: var(--color-text-muted); width: 3%; }
+.provider-approve { min-height: 32px; padding: 4px 11px; white-space: nowrap; }
+.provider-worklist .provider-approve { background: white; color: var(--color-primary); }
+.provider-worklist .provider-approve:hover { background: var(--color-surface-muted); }
 .provider-badges { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .provider-badge {
   display: inline-block;
@@ -157,16 +163,11 @@
 .provider-card .care-button { justify-self: start; }
 .provider-list { padding-left: var(--space-6); }
 @media (max-width: 855px) {
-  .provider-workspace, .provider-footer { grid-template-columns: minmax(0, 1fr); }
-  .provider-queue { position: static; }
-  .provider-list-scroll { max-height: 46dvh; }
-  .provider-selected {
-    border-inline-start: 0;
-    padding-inline-start: 0;
-    border-top: 1px solid var(--color-border);
-    padding-top: var(--space-6);
-  }
+  .provider-footer { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 540px) {
-  .provider-content { padding-inline: var(--space-4); }
+  .provider-access-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .provider-access-summary > :first-child { grid-column: 1 / -1; }
+  .provider-tabs { gap: 8px; justify-content: space-between; font-size: 12px; }
 }
+.provider-queue-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }

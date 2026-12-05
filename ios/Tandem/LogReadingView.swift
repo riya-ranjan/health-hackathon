@@ -15,73 +15,75 @@ struct LogReadingView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("Log a reading").font(Theme.serif(27, .semibold)).foregroundStyle(Theme.ink)
-                    Text("From your home cuff")
-                        .font(Theme.label(13, .regular)).foregroundStyle(Theme.muted)
-                }
+            VStack(alignment: .leading, spacing: CoachTokens.space6) {
+                Text("Log a reading")
+                    .font(CoachTokens.page)
+                    .accessibilityAddTraits(.isHeader)
 
-                Panel {
-                    VStack(alignment: .leading, spacing: 13) {
-                        TextField("120/80", text: $typed)
-                            .font(Theme.serif(34, .semibold))
-                            .foregroundStyle(Theme.ink)
+                CoachCard {
+                    VStack(alignment: .leading, spacing: CoachTokens.space3) {
+                        TextField("Blood pressure", text: $typed, prompt: Text("120/80").foregroundStyle(CoachTokens.muted))
+                            .font(CoachTokens.patientBodyStrong)
                             .keyboardType(.numbersAndPunctuation)
                             .focused($focused)
                             .submitLabel(.done)
                             .onSubmit(save)
-
-                        Divider().overlay(Theme.hairline)
+                            .padding(.horizontal, CoachTokens.space3)
+                            .frame(minHeight: CoachTokens.patientTarget)
+                            .background(CoachTokens.surface, in: RoundedRectangle(cornerRadius: CoachTokens.controlRadius))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: CoachTokens.controlRadius)
+                                    .strokeBorder(focused ? Theme.focus : CoachTokens.controlBorder, lineWidth: focused ? 2 : 1)
+                                    .allowsHitTesting(false)
+                            }
 
                         if let problem {
                             Text(problem)
-                                .font(Theme.label(12, .regular))
-                                .foregroundStyle(Theme.persimmon)
+                                .font(CoachTokens.label)
+                                .foregroundStyle(CoachTokens.danger)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
 
                         Button("Save reading", action: save)
-                            .buttonStyle(PrimaryButtonStyle())
+                            .buttonStyle(CoachButtonStyle())
                             .disabled(typed.isEmpty)
-                            .opacity(typed.isEmpty ? 0.45 : 1)
                     }
                 }
 
                 if !saved.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: CoachTokens.space3) {
                         SectionLabel(text: "Sent to your care team")
-                        Panel {
-                            VStack(alignment: .leading, spacing: 10) {
+                        CoachCard {
+                            VStack(alignment: .leading, spacing: CoachTokens.space2) {
                                 ForEach(Array(saved.enumerated()), id: \.offset) { idx, entry in
                                     HStack(alignment: .firstTextBaseline) {
                                         Text(entry.when, style: .time)
-                                            .font(Theme.label(12, .regular))
-                                            .foregroundStyle(Theme.muted)
+                                            .font(CoachTokens.label)
+                                            .foregroundStyle(CoachTokens.muted)
                                         Spacer()
                                         // Echoed back exactly. No colour, no verdict.
                                         Text(entry.value)
-                                            .font(Theme.serif(16))
-                                            .foregroundStyle(Theme.ink)
+                                            .font(CoachTokens.patientBody)
                                     }
-                                    if idx < saved.count - 1 { Divider().overlay(Theme.hairline) }
+                                    if idx < saved.count - 1 { Divider().overlay(CoachTokens.border) }
                                 }
                             }
                         }
                     }
                 }
 
-                VStack(alignment: .leading, spacing: 8) {
-                    Divider().overlay(Theme.hairline)
-                    DataRow(key: "Recorded as", value: "Patient-reported")
-                    DataRow(key: "Reviewed by", value: "Your care team")
+                VStack(alignment: .leading, spacing: CoachTokens.space2) {
+                    Divider().overlay(CoachTokens.border)
+                    PatientDetailRow(key: "Recorded as", value: "Patient-reported")
+                    PatientDetailRow(key: "Reviewed by", value: "Your care team")
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 18)
-            .padding(.bottom, 32)
+            .padding(CoachTokens.space6)
+            .frame(maxWidth: CoachTokens.patientWidth)
+            .frame(maxWidth: .infinity)
         }
-        .background(Theme.ground)
+        .foregroundStyle(CoachTokens.text)
+        .background(CoachTokens.canvas.ignoresSafeArea())
         .onTapGesture { focused = false }
     }
 

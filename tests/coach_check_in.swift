@@ -27,6 +27,24 @@ struct CoachChecks {
         assert(parse("My blood pressure was 182/121.").capture.reviewReasons.count == 1)
         assert(parse("My BP is usually 128/80.").capture.bloodPressure == nil)
 
+        let booking = try JSONDecoder().decode(CoachAgentResult.self, from: Data(
+            #"{"mode":"openai","toolCalls":["book_visit"]}"#.utf8
+        ))
+        let bookingRequest = "Thanks. Could you help me book a visit with my care team?"
+        let contextual = language.propose(from: bookingRequest, answering: .nutrition)
+        assert(contextual.capture.nutrition != nil)
+        assert(booking.reconcile(contextual, message: bookingRequest, language: language,
+                                 correcting: false).capture.topics.isEmpty)
+        let conversation = try JSONDecoder().decode(CoachAgentResult.self, from: Data(
+            #"{"mode":"openai","toolCalls":[]}"#.utf8
+        ))
+        assert(conversation.reconcile(contextual, message: bookingRequest, language: language,
+                                      correcting: false).capture.topics.isEmpty)
+        let bookingWithReading = "My blood pressure was 182/121. Could you help me book a visit?"
+        let contextualReading = language.propose(from: bookingWithReading, answering: .nutrition)
+        assert(booking.reconcile(contextualReading, message: bookingWithReading, language: language,
+                                 correcting: false).capture.reviewReasons.count == 1)
+
         let destination = URL(filePath: CommandLine.arguments[1], directoryHint: .isDirectory)
         let domain = "tandem.coach.test.\(UUID())"
         let defaults = UserDefaults(suiteName: domain)!
@@ -63,6 +81,7 @@ struct CoachChecks {
         assert(exercise["id"] as? String == earlier["id"] as? String)
         assert(exercise["value"] as? Int == 25 && exercise["unit"] as? String == "min")
         assert(exercise["provenance"] as? String == "patient_report" && exercise["source"] as? String == "ai_coach_mock")
+        assert(exercise["confirmation_status"] as? String == "confirmed")
         assert(exercise["recorded_at"] as? String != nil && exercise["observed_at"] as? String != nil)
         assert(json["patient_id"] as? String == "patient-one" && json["summary"] as? String != nil)
 
