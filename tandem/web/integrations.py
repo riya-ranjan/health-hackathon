@@ -105,6 +105,7 @@ COACH_METRICS = {
     "exercise": "activity", "nutrition": "nutrition", "sleep": "sleep",
     "symptom": "symptom", "mood": "mood", "other": "lifestyle",
 }
+COACH_SOURCES = ("ai_coach_mock", "ai_coach_openai")
 
 
 def adapt_coach(document: dict, *, mock_seed: bool = False) -> dict:
@@ -127,8 +128,10 @@ def adapt_coach(document: dict, *, mock_seed: bool = False) -> dict:
     for escalation in escalations:
         timestamp(escalation["recorded_at"])
         required(escalation, "reason")
+        if escalation.get("source", "ai_coach_mock") not in (*COACH_SOURCES, "patient_report"):
+            raise ValueError("Unsupported coaching escalation source")
     for item in records(document, "observations"):
-        if item["source"] != "ai_coach_mock" or item["flag"] not in ("none", "watch", "escalate"):
+        if item["source"] not in COACH_SOURCES or item["flag"] not in ("none", "watch", "escalate"):
             raise ValueError("Unsupported coaching source or flag")
         metric = COACH_METRICS[item["category"]]
         recorded = item["recorded_at"]
@@ -154,7 +157,7 @@ def adapt_coach(document: dict, *, mock_seed: bool = False) -> dict:
             "recordedAt": recorded, "source": "patient_report",
             "confirmationStatus": "confirmed" if item.get("confirmation_status") == "confirmed"
             else "unconfirmed",
-            "context": text, "integrationSource": integration_source,
+            "context": text, "integrationSource": integration_source if mock_seed else item["source"],
             "coaching": True, "flag": item["flag"], "messageRef": item.get("message_ref"),
         })
         timestamp(observations[-1]["observedAt"])
@@ -166,5 +169,6 @@ def adapt_coach(document: dict, *, mock_seed: bool = False) -> dict:
             "linkedObservationIds": [item["id"] for item in observations],
             "goals": goals, "escalations": escalations,
             "source": integration_source,
+            "coachSources": sorted({item["integrationSource"] for item in observations}),
         }],
     }

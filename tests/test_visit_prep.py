@@ -196,6 +196,23 @@ def test_ios_sample_exports_appear_together_in_the_brief(web):
     assert any(item["metric"] == "medication" and item["value"] == "missed" for item in coach_rows)
 
 
+def test_coach_brief_preserves_mixed_check_in_and_escalation_sources(web):
+    request, _, _ = web
+    document = coach_document()
+    document["observations"][0].update(source="ai_coach_openai", confirmation_status="confirmed")
+    document["escalations"][0]["source"] = "ai_coach_openai"
+    request("/api/ingest/coach", document)
+
+    brief = request(f"/api/brief/{PATIENT_ID}?period=30")
+    reports = {row["id"]: row for row in brief["metrics"]}
+    activity = reports["ios-coach-activity"]
+    assert (activity["integrationSource"], activity["source"]) == ("ai_coach_openai", "patient_report")
+    assert activity["flag"] == "escalate" and activity["confirmationStatus"] == "confirmed"
+    assert reports["ios-coach-sleep"]["integrationSource"] == "ai_coach_mock"
+    assert brief["coaching"]["coachSources"] == ["ai_coach_mock", "ai_coach_openai"]
+    assert brief["coaching"]["escalations"][0]["source"] == "ai_coach_openai"
+
+
 def test_actual_coach_sample_imports_at_startup_without_warning(web, caplog):
     request, app, root = web
     sample = Path(__file__).resolve().parents[1] / "ios/Tandem/Coach/coach-observations-sample.json"

@@ -42,6 +42,7 @@ struct CoachView: View {
     private struct Pending {
         let proposal: CoachProposal
         let message: String
+        let coachMode: String?
         var date: Date
     }
 
@@ -455,7 +456,7 @@ struct CoachView: View {
             return
         }
         if let result, let reply = result.reply {
-            messages.append(Message(text: reply, toolCalls: result.toolCalls ?? [], fromChatGPT: true))
+            messages.append(Message(text: reply, toolCalls: result.toolCalls ?? [], fromChatGPT: result.mode == "openai"))
             voice.speak(reply)
         }
         guard !proposal.capture.topics.isEmpty else {
@@ -471,7 +472,7 @@ struct CoachView: View {
         }
         draft = ""
         let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: .now)
-        pending = Pending(proposal: proposal, message: message,
+        pending = Pending(proposal: proposal, message: message, coachMode: result?.mode,
                           date: replacing?.observedAt ?? (proposal.mentionsYesterday ? yesterday : nil) ?? .now)
         AccessibilityNotification.Announcement("Check the captured details before saving.").post()
     }
@@ -486,7 +487,7 @@ struct CoachView: View {
     private func confirm() {
         guard let pending else { return }
         let entry = CoachEntry(observedAt: pending.date, capture: pending.proposal.capture,
-                               replaces: replacing, message: pending.message)
+                               replaces: replacing, message: pending.message, coachMode: pending.coachMode)
         guard save(entry) else { return }
         self.pending = nil
         replacing = nil

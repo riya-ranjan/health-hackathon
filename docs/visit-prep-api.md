@@ -41,20 +41,22 @@ omitting them. No write deletes a missing record.
     `value`, `unit` (`mmHg` for BP), `observedAt`, `recordedAt`, `source: "patient_report"`,
     `confirmationStatus: "confirmed"`, `context: "pre_visit_questionnaire"`, `messageRef` (questionnaire ID).
     Components pair only within the same patient, measurement time and questionnaire.
-- **`POST /api/ingest/coach`** accepts coaching's mock document:
+- **`POST /api/ingest/coach`** accepts synthetic coaching exports:
   - `patient_id`, `generated_at`, optional `summary` (shown as an AI draft).
   - `observations[]`: `id`, `recorded_at`, `category`
     (`blood_pressure|medication_adherence|exercise|nutrition|sleep|symptom|mood|other`),
     optional `value` (number, or `taken|missed|unknown` for medication), `value2` (diastolic only),
     `unit`, `text`,
-    `flag` (`none|watch|escalate`), `source: "ai_coach_mock"`.
+    `flag` (`none|watch|escalate`), `source` (`ai_coach_openai` for ChatGPT check-ins,
+    `ai_coach_mock` for fallback or fixture check-ins). Both are patient reports.
     Optional `observed_at` defaults to `recorded_at`; optional `confirmation_status: "confirmed"`
     should only be sent if the patient actually confirmed the entry. Unconfirmed observations remain
     visible and labeled; BP charts exclude them, and activity charts show them as distinct,
     unconnected points. BP uses `mmHg`; activity charts use `min`.
-  - `goals[]`: `category`, `target`, `progress` (text or numbers; mock coaching goals, not clinician-approved).
+  - `goals[]`: `category`, `target`, `progress` (text or numbers; coaching goals, not clinician-approved).
     A missing, null or blank target appears as “Target not set.”
-    `escalations[]`: `recorded_at`, `reason` (mock flags for clinician review, not real alerts).
+    `escalations[]`: `recorded_at`, `reason`, optional `source` (coach source or `patient_report`
+    for a patient review request; missing means a legacy mock escalation). These are not real alerts.
 - The server also imports exports when these files are present at startup or change before a GET:
   `data/runtime/visits.json`, `data/runtime/coach_observations.json`,
   `ios/Tandem/Visits/visits-sample.json`, and `ios/Tandem/Coach/coach-observations-sample.json`.

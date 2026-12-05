@@ -154,14 +154,14 @@
     });
     const escalations = brief.coaching?.escalations ?? [];
     const flagged = brief.metrics.filter(item => item.flag === "escalate").map(item =>
-      el("div", "prep-issue", badge("Mock AI flag · verify", "warning"),
+      el("div", "prep-issue", badge(coachFlag(item.integrationSource, "flag"), "warning"),
         text(item.context || metrics[item.metric]), meta(when(item.observedAt)),
         link("Open flagged observation", observationHref(item.id))));
     const coachReview = escalations.length || flagged.length
       ? el("div", "prep-card-note",
-          badge("Mock AI escalation · verify", "warning"),
           escalations.length ? el("ul", "", escalations.map(item =>
-            el("li", "", text(item.reason), meta(when(item.recorded_at))))) : null,
+            el("li", "", badge(coachFlag(item.source, "escalation"), "warning"),
+              text(item.reason), meta(when(item.recorded_at))))) : null,
           flagged.length ? el("details", "prep-detail", el("summary", "",
             "Flagged observations (" + flagged.length + ")"), flagged) : null)
       : null;
@@ -187,8 +187,15 @@
       linked.map(item => link("Open " + metrics[item.metric].toLowerCase() + " observation", observationHref(item.id))));
   }
 
+  function coachFlag(source, kind) {
+    if (source === "patient_report") return "Patient review request · verify";
+    return source === "ai_coach_openai"
+      ? "AI " + kind + " (ChatGPT) · verify"
+      : "Mock AI " + kind + " · verify";
+  }
   function source(item) {
-    if (item.coaching) return "Patient report via mock AI coach";
+    if (item.coaching) return item.integrationSource === "ai_coach_openai"
+      ? "Patient report via AI coach (ChatGPT)" : "Patient report via mock AI coach";
     if (item.source === "clinician") return "Clinic · EHR";
     if (item.source === "device") return "Home · device";
     if (item.source === "patient_report") return "Home · patient report";
@@ -215,7 +222,7 @@
       el("div", "prep-row", badge(source(item)),
         item.integrationSource === "mock_seed" ? badge("Mock sample") : null,
         item.confirmationStatus !== "confirmed" ? badge("Unconfirmed · verify", "warning") : null,
-        item.flag === "watch" ? badge("Mock coach watch flag", "warning") : null),
+        item.flag === "watch" ? badge(coachFlag(item.integrationSource, "watch flag"), "warning") : null),
       observed,
       text(value(item) ?? (hasReading(item) ? "Narrative report" : "Value not recorded")),
       item.context ? text(item.context === "pre_visit_questionnaire" ? "Pre-visit questionnaire" : item.context) : null,
@@ -338,10 +345,15 @@
 
   function coaching(brief) {
     const session = brief.coaching;
+    const coachSources = session?.coachSources ?? [session?.source];
+    const hasChatGPT = coachSources.includes("ai_coach_openai");
+    const hasMock = coachSources.some(source => source === "ai_coach_mock" || source === "mock_seed");
     const citations = (session?.linkedObservationIds ?? []).filter(id => brief.citedObservationIds.includes(id));
     const draft = card("AI coaching insights",
       brief.aiDraftSummary ? el("div", "prep-stack prep-card-note",
-        el("div", "prep-row", badge("AI-generated draft"), badge("Mock integration")),
+        el("div", "prep-row", badge("AI-generated draft"),
+          hasChatGPT ? badge("Includes ChatGPT check-ins") : null,
+          hasMock ? badge("Includes mock check-ins") : null),
         text(brief.aiDraftSummary), meta("Updated " + when(session.updatedAt) + " · Verify against patient reports."),
         citations.length ? el("details", "prep-detail",
           el("summary", "", "Supporting observations (" + citations.length + ")"),
@@ -351,7 +363,7 @@
           }))) : meta("No linked observations in this window.")) : meta("No coaching summary yet."));
     const goals = card("Care-plan goals",
       meta("No clinician-approved care plan connected."),
-      (session?.goals ?? []).map(goal => el("div", "prep-issue", badge("Mock coaching goal · not clinician-approved"),
+      (session?.goals ?? []).map(goal => el("div", "prep-issue", badge("Coaching goal · not clinician-approved"),
         text(goal.category + ": " + (goal.target ?? "Target not set")),
         meta(goal.progress == null ? "No progress recorded" : "Progress: " + goal.progress))));
     return [draft, goals];
@@ -384,7 +396,7 @@
       filter(),
       el("div", "prep-two", priorities(brief), questionnaire(appointment, brief.metrics)),
       el("section", "prep-stack", el("h2", "prep-section-title", "Longitudinal observations"),
-        meta("Missing data is not zero. Recorded reports and mock AI drafts are shown separately."),
+        meta("Missing data is not zero. Recorded reports and AI coach drafts are shown separately."),
         el("div", "prep-two", metricCard(brief, "bp"),
           el("div", "prep-stack", metricCard(brief, "activity"), metricCard(brief, "medication"),
             metricCard(brief, "symptom"))),

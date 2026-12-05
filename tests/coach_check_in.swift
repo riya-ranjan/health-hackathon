@@ -85,6 +85,17 @@ struct CoachChecks {
         assert(exercise["recorded_at"] as? String != nil && exercise["observed_at"] as? String != nil)
         assert(json["patient_id"] as? String == "patient-one" && json["summary"] as? String != nil)
 
+        let live = CoachEntry(capture: first.capture, coachMode: "openai")
+        let liveStore = CoachStore(patientID: "patient-live", defaults: defaults)
+        _ = try liveStore.add(live)
+        let liveData = try CoachObservationSnapshot(patientID: "patient-live", record: liveStore.load()).encoded()
+        let liveJSON = try JSONSerialization.jsonObject(with: liveData) as! [String: Any]
+        let liveObservations = liveJSON["observations"] as! [[String: Any]]
+        assert(!liveObservations.isEmpty)
+        assert(liveObservations.allSatisfy {
+            $0["source"] as? String == "ai_coach_openai" && $0["provenance"] as? String == "patient_report"
+        })
+
         if CommandLine.arguments.count == 3 {
             try generateSample(at: URL(filePath: CommandLine.arguments[2]), model: language)
         }

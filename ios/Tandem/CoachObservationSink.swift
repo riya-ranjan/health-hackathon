@@ -24,7 +24,7 @@ struct CoachObservationSnapshot: Encodable {
         let unit: String?
         let text: String?
         let flag: String
-        let source = "ai_coach_mock"
+        let source: String
         let provenance = "patient_report"
         let confirmationStatus = "confirmed"
     }
@@ -38,6 +38,7 @@ struct CoachObservationSnapshot: Encodable {
     struct Escalation: Encodable {
         let recordedAt: Date
         let reason: String
+        let source: String
     }
 
     let patientId: String
@@ -55,14 +56,17 @@ struct CoachObservationSnapshot: Encodable {
             [Goal(target: $0.movementMinutesPerDay, progress: record.latestMovementToday(at: now))]
         } ?? []
         escalations = record.currentEntries.flatMap { entry in
-            entry.reviewReasons.map { Escalation(recordedAt: entry.loggedAt, reason: $0) }
+            entry.reviewReasons.map {
+                Escalation(recordedAt: entry.loggedAt, reason: $0,
+                           source: entry.requestedReview ? "patient_report" : entry.coachSource)
+            }
         }
         let count = record.currentEntries.filter { !$0.capture.topics.isEmpty }.count
         let topics = CoachTopic.allCases.filter { topic in
             record.currentEntries.contains { $0.capture.detail(for: topic) != nil }
         }.map(\.rawValue)
         summary = count == 0 ? nil
-            : "Mock coaching draft: \(count) patient-confirmed check-ins covering \(topics.joined(separator: ", ")). Patient-reported; clinician review required."
+            : "\(count) patient-confirmed check-ins covering \(topics.joined(separator: ", ")). Patient-reported; clinician review required."
     }
 
     func encoded() throws -> Data {
@@ -121,7 +125,7 @@ struct CoachObservationSnapshot: Encodable {
             }
             return Observation(id: "\(entry.observationGroupID.uuidString)-\(category)", recordedAt: entry.loggedAt,
                                observedAt: entry.observedAt, category: category, value: value,
-                               value2: value2, unit: unit, text: text, flag: flag)
+                               value2: value2, unit: unit, text: text, flag: flag, source: entry.coachSource)
         }
     }
 }

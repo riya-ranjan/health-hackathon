@@ -100,10 +100,11 @@ struct CoachEntry: Codable, Identifiable, Equatable {
     let supersedes: UUID?
     let observationGroupID: UUID
     let message: String?
+    let coachMode: String?
 
     init(id: UUID = UUID(), loggedAt: Date = .now, observedAt: Date? = nil,
          capture: CoachCapture, requestedReview: Bool = false, replaces: CoachEntry? = nil,
-         message: String? = nil) {
+         message: String? = nil, coachMode: String? = nil) {
         self.id = id
         self.loggedAt = loggedAt
         self.observedAt = observedAt ?? loggedAt
@@ -113,7 +114,10 @@ struct CoachEntry: Codable, Identifiable, Equatable {
         self.supersedes = replaces?.id
         self.observationGroupID = replaces?.observationGroupID ?? id
         self.message = message
+        self.coachMode = coachMode
     }
+
+    var coachSource: String { coachMode == "openai" ? "ai_coach_openai" : "ai_coach_mock" }
 
     var reviewReasons: [String] {
         capture.reviewReasons + (requestedReview ? ["Patient requested a care-team review."] : [])

@@ -19,7 +19,7 @@ The coach starts a check-in using the selected synthetic patient’s data and cl
 }
 ```
 
-`CoachLanguageModel` supports the remote agent and the fallback; extracted content is a proposal until the patient confirms it. `CoachRecordReading` exposes local confirmed records and the current goal, while `CoachObservationSink` is the publication seam. The existing wire value `source: ai_coach_mock` identifies transport through Coach; `provenance: patient_report` distinguishes the observations from device measurements or clinician documentation. The reported date is distinct from the date of confirmation. A corrected observation keeps its original export ID for upsert. Missing data is omitted; an explicit report of zero is retained.
+`CoachLanguageModel` supports the remote agent and the fallback; extracted content is a proposal until the patient confirms it. `CoachRecordReading` exposes local confirmed records and the current goal, while `CoachObservationSink` is the publication seam. The wire value `source` distinguishes ChatGPT check-ins (`ai_coach_openai`) from local fallback and legacy check-ins (`ai_coach_mock`); both retain `provenance: patient_report`, not device or clinician provenance. The reported date is distinct from the date of confirmation. A corrected observation keeps its original export ID for upsert. Missing data is omitted; an explicit report of zero is retained.
 
 ## Enable ChatGPT in the Simulator
 
