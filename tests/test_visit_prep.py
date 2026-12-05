@@ -154,6 +154,28 @@ def test_imports_runtime_exports_after_startup_and_rejects_bad_sources(web):
     assert request(brief_path)["coaching"]["source"] == "ai_coach_mock"
 
 
+def test_coach_post_accepts_ios_snapshot_with_omitted_optional_fields(web):
+    request, _, _ = web
+    document = coach_document()
+    document["goals"] = [{"category": "exercise", "target": 30}]
+    document["observations"] = [
+        {"id": "ios-medication", "category": "medication_adherence", "value": "taken"},
+        {"id": "ios-nutrition", "category": "nutrition", "text": "Had oatmeal."},
+    ]
+    for item in document["observations"]:
+        item.update(recorded_at="2026-12-05T07:00:00Z", flag="none",
+                    confirmation_status="confirmed", source="ai_coach_mock")
+    assert request("/api/ingest/coach", document) == {"ok": True, "count": 3}
+    brief = request(f"/api/brief/{PATIENT_ID}")
+    rows = {item["id"]: item for item in brief["metrics"]}
+    assert rows["ios-medication"]["value"] == "taken"
+    assert rows["ios-medication"]["confirmationStatus"] == "confirmed"
+    assert rows["ios-medication"]["unit"] is None
+    assert rows["ios-nutrition"]["value"] is None
+    assert rows["ios-nutrition"]["context"] == "Had oatmeal."
+    assert brief["coaching"]["goals"] == document["goals"]
+
+
 def test_ios_sample_exports_appear_together_in_the_brief(web):
     request, _, _ = web
     resources = Path(__file__).resolve().parents[1] / "ios/Tandem"
