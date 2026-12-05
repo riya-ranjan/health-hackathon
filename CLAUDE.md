@@ -78,10 +78,23 @@ These are load-bearing; a reviewer or clinician judge will probe exactly here.
 - **No model output is ever presented as a clinical fact.** Anything a provider sees that
   asserts a patient's status traces to the deterministic engine and names its measure. Model
   text is labeled as draft language.
-- **Recommend, never diagnose or treat.** The provider-facing output suggests tests/orders and
-  always leaves the clinician as the decision-maker, which is deliberately the safe side of the
-  FDA Clinical Decision Support line (21st Century Cures Act 520(o)). Patient-facing output
-  refers to their care team and never adjusts medication.
+- **Recommend, never diagnose or treat — and the two sides sit under different law.**
+  The provider view suggests tests/orders and leaves the clinician deciding, which keeps it
+  Non-Device CDS under 21st Century Cures Act §520(o)(1)(E). FDA's own examples in the
+  **January 29, 2026** CDS guidance match it closely, including one that combines EHR data
+  with a wearable step count to output a list of tests for a clinician to consider.
+  To hold that position: label Tandem as **panel management, not time-critical** (FDA says
+  time-sensitive tasks fail Criterion 4), name the guideline being implemented **in the UI**,
+  and surface missing/unexpected data — Criterion 4(d) *requires* the `UNVERIFIABLE` state,
+  so it is a compliance obligation, not a nicety.
+  **The patient view does NOT get that exemption**: "Software functions that support or
+  provide recommendations to patients or caregivers – not HCPs – meet the definition of a
+  device." So the patient side must stay inside General Wellness / low-risk policy —
+  reminders, scheduling, education, and relaying what the care team already decided. It must
+  never independently tell a patient which test they need or interpret their readings.
+  Keep home readings as discrete recorded values feeding a measure, not trend interpretation,
+  which drifts toward the regulated "pattern from a signal acquisition system."
+  Detail and quotes: `docs/research/fda-cds-line.md`.
 - **Surface limits, don't hide them.** Missing data, stale readings, excluded patients and
   low-confidence calls are shown as such. A gap we can't verify is reported as unverifiable,
   never as closed.

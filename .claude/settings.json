@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__claude-artifacts__guide",
+      "mcp__claude-artifacts__get_artifact",
+      "mcp__claude-artifacts__read_artifact",
+      "mcp__claude-artifacts__read_file",
+      "mcp__claude-artifacts__list_files",
+      "mcp__claude-artifacts__list_artifacts",
+      "mcp__claude-artifacts__list_types",
+      "mcp__claude-artifacts__describe_type",
+      "mcp__claude-artifacts__read_comments",
+      "mcp__claude-artifacts__list_assets",
+      "mcp__claude_ai_Claude_Docs__guide",
+      "mcp__claude_ai_Claude_Docs__read",
+      "mcp__claude_ai_Claude_Docs__query",
+      "Bash(xcrun simctl list *)",
+      "Bash(xcode-select -p)"
+    ]
+  }
+}
