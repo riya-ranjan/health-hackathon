@@ -9,6 +9,14 @@ const statusLabels = {
 const dollars = new Intl.NumberFormat("en-US", {
   style: "currency", currency: "USD", maximumFractionDigits: 0,
 });
+const stepKinds = {
+  lab_order: "Lab",
+  virtual_visit: "Visit",
+  rx_renewal: "Rx",
+  device_ship: "Device",
+  patient_message: "Message",
+};
+const approvedSteps = new Set();
 
 function node(tag, className, ...children) {
   const element = document.createElement(tag);
@@ -49,6 +57,10 @@ function section(title, ...children) {
   return node("section", "provider-section", node("h2", "", title), ...children);
 }
 
+function patientSection(title, ...children) {
+  return node("section", "provider-section", node("h3", "", title), ...children);
+}
+
 function pageHeader(kicker, title, description, action) {
   return node("div", "provider-page-header",
     node("div", "", node("p", "provider-kicker", kicker), node("h1", "", title),
@@ -64,20 +76,27 @@ function performanceCard(measure, perf) {
     return segment;
   }));
   bar.setAttribute("aria-hidden", "true");
-  return node("article", "care-card provider-card",
-    node("div", "provider-between", node("h3", "", measure.title),
+  const citations = sources(measure.sources);
+  return node("article", "care-card provider-card provider-scorecard",
+    node("div", "provider-scorecard-heading", node("h3", "", measure.title),
       node("strong", "provider-rate", perf.rate == null ? "N/A" : `${perf.rate.toFixed(1)}%`)),
     node("p", "provider-meta", programs(measure)), bar,
     node("p", "provider-meta", `${perf.met} met · ${perf.gap} open · ${perf.unverifiable} unverifiable`),
     node("p", "provider-meta",
       `${perf.denominator} in denominator · ${perf.excluded} excluded · ${perf.not_eligible} not eligible`),
-    sources(measure.sources));
+    citations ? node("details", "provider-citations",
+      node("summary", "", "Measure sources"), citations) : null);
+}
+
+function patientPath(id) {
+  return `/provider/patients/${encodeURIComponent(id)}`;
 }
 
 function worklistItem(item, index, measure) {
   const demographics = [item.age, item.sex === "male" ? "M" : item.sex === "female" ? "F" : null]
     .filter(value => value != null).join(" · ");
-  const row = link("", `/provider/patients/${encodeURIComponent(item.patient_id)}`, "provider-row");
+  const row = link("", patientPath(item.patient_id), `provider-row ${item.top_status}`);
+  row.dataset.patient = item.patient_id;
   row.append(node("span", "provider-rank", String(index + 1)),
     node("div", "provider-row-body",
       node("div", "provider-between",
@@ -101,57 +120,83 @@ function renderPanel(payload) {
     .sort((a, b) => Number(b.high_priority) - Number(a.high_priority) || a.id.localeCompare(b.id))
     .map(measure => performanceCard(measure, performance[measure.id]));
   const adjustment = data.adjustments;
-  const list = worklist.length
-    ? node("ol", "provider-worklist", ...worklist.map((item, i) =>
-      worklistItem(item, i, measures[item.top_measure])))
-    : node("p", "care-card", "No open or unverifiable care gaps to review.");
+  const patientLinks = worklist.map((item, i) => worklistItem(item, i, measures[item.top_measure]));
+  const list = worklist.length ? node("div", "provider-list-scroll",
+    node("ol", "provider-worklist", ...patientLinks)) :
+    node("p", "care-card", "No open or unverifiable care gaps to review.");
+  const detail = node("section", "provider-selected provider-stack");
+  detail.setAttribute("aria-label", "Selected patient");
 
   main.replaceChildren(
     pageHeader("Population health", "Clinician panel",
-      "Panel management · Not for time-critical decisions",
-      badge(`Measurement year ${payload.measurement_year}`)),
-    node("div", "provider-summary",
-      metric(String(data.patients_alive), "Patients in panel"),
-      metric(String(open), "Open care gaps"),
-      metric(String(missing), "Unverifiable measure results")),
-    node("div", "provider-columns",
-      node("div", "provider-stack",
-        section("Ranked worklist",
-          node("p", "care-muted", "Review the highest-priority care gap or missing result for each patient."),
-          list)),
-      node("div", "provider-stack",
-        section("Measure performance", ...scorecards),
-        missing ? node("aside", "provider-notice",
-          node("strong", "", `${missing} measure results can’t be scored`),
-          node("p", "", "Missing data. Never counted as met.")) : null,
-        section("Open gap value", node("div", "care-card provider-card",
+      `${data.patients_alive} patients · ${open} open gaps · ${worklist.length} on worklist`,
+      node("div", "provider-badges",
+        badge("Panel management · Not for time-critical decisions"),
+        badge(`Measurement year ${payload.measurement_year}`))),
+    section("Measure performance", node("div", "provider-scorecards", ...scorecards),
+      missing ? node("p", "provider-meta",
+        `${missing} unverifiable measure results due to missing data. Never counted as met.`) : null),
+    node("div", "provider-workspace",
+      node("aside", "provider-queue", section("Ranked worklist", list)), detail),
+    node("footer", "provider-footer",
+      section("Open gap value", node("div", "care-card provider-card",
           node("strong", "care-metric", `${dollars.format(econ.low_total_usd)}–${dollars.format(econ.high_total_usd)}`),
           node("p", "provider-meta", "Estimated range across published payer schedules"),
           facts(econ.per_measure.filter(value => value.available).map(value => [
             `${value.measure} · ${value.open_gaps} open`,
-            `${dollars.format(value.low_usd)}–${dollars.format(value.high_usd)} / gap`,
-          ])))),
-        adjustment?.adjusted ? section("Synthetic data notice", node("div", "provider-notice",
-          node("strong", "", adjustment.what), node("p", "", adjustment.why),
+            node("span", "", link(dollars.format(value.low_usd), value.low_source),
+              "–", link(dollars.format(value.high_usd), value.high_source), " / gap"),
+          ])),
+          ...econ.caveats.map(caveat => node("p", "provider-meta", caveat)))),
+      section("Panel provenance",
+        adjustment?.adjusted ? node("div", "provider-notice",
+          node("h3", "", "Synthetic data notice"), node("p", "", adjustment.what),
+          node("p", "", adjustment.why),
           facts([["Patients adjusted", String(adjustment.patients_adjusted)],
-            ["Reproducible with seed", String(adjustment.seed)]]))) : null,
-        node("footer", "care-card provider-card",
+            ["Reproducible with seed", String(adjustment.seed)]])) : null,
+        node("div", "care-card provider-card", node("p", "provider-meta", data.note),
           facts([["Data", link("Synthetic · Synthea", data.url)], ["Statuses", "Computed by rule"],
             ["Language model", payload.model_backend], ["Built", payload.generated]])))));
-}
 
-function metric(value, label) {
-  return node("div", "care-card provider-metric",
-    node("strong", "care-metric", value), node("span", "care-muted", label));
+  function syncSelection(focus = false) {
+    const match = location.pathname.match(/^\/provider\/patients\/([^/]+)\/?$/);
+    const id = match ? decodeURIComponent(match[1]) : worklist[0]?.patient_id;
+    for (const row of main.querySelectorAll(".provider-row")) {
+      if (row.dataset.patient === id) row.setAttribute("aria-current", "true");
+      else row.removeAttribute("aria-current");
+    }
+    if (id && Object.hasOwn(payload.patients, id)) {
+      renderPatient(detail, payload, payload.patients[id]);
+      if (focus) detail.querySelector("h2").focus();
+    } else {
+      document.title = "Clinician panel · Tandem";
+      detail.replaceChildren(node("h2", "", id ? "Patient not found" : "No patient selected"),
+        node("p", "care-muted", id ? "This patient is not in the current panel." :
+          "Patients with a care gap or missing result will appear here."));
+    }
+  }
+
+  list.addEventListener("click", event => {
+    const row = event.target.closest("a[data-patient]");
+    if (!row || event.defaultPrevented || event.button !== 0 ||
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (location.pathname !== row.pathname) history.pushState(null, "", row.pathname);
+    syncSelection(true);
+  });
+  window.addEventListener("popstate", () => syncSelection());
+  syncSelection();
 }
 
 function measureResult(result, measure) {
   return node("article", "care-card provider-card",
-    node("div", "provider-between", node("h3", "", measure.short_title),
+    node("div", "provider-between", node("h4", "", measure.short_title),
       badge(statusLabels[result.status], result.status)),
-    result.value ? node("div", "provider-observation", node("strong", "care-metric", result.value),
+    result.value != null ? node("div", "provider-observation", node("strong", "care-metric", result.value),
       result.observed_on ? node("span", "provider-meta", result.observed_on) : null) : null,
     node("p", "care-muted", result.reason),
+    result.detail?.route_reason ? node("p", "provider-meta",
+      node("strong", "", "Route: "), result.detail.route_reason) : null,
     facts([["Measure", programs(measure)], ["Type",
       measure.measure_type === "intermediate_outcome" ? "Outcome measure" : "Process measure"]]),
     sources(measure.sources));
@@ -162,45 +207,55 @@ function readings(patient, measure) {
   if (systolic.length < 2) return null;
   const diastolic = new Map(patient.trends.diastolic.map(point => [point.date, point.value]));
   const { systolic_max, diastolic_max } = measure.params;
-  return section("Blood pressure on file", node("div", "care-card provider-card",
+  return patientSection("Blood pressure on file", node("div", "care-card provider-card",
     facts(systolic.map(point => [point.date,
       `${Math.trunc(point.value)}/${diastolic.has(point.date) ? Math.trunc(diastolic.get(point.date)) : "—"} mmHg`])),
     node("p", "provider-meta", `Recorded values · ${programs(measure)} threshold ${systolic_max}/${diastolic_max} mmHg`)));
 }
 
-function planCard(action, measure) {
+function planCard(patientId, action, measure) {
   const plan = action.fulfillment;
   const order = node("article", "care-card provider-card",
-    node("div", "provider-between", node("h3", "", action.measure_title), badge("Draft · Clinician review", "unverifiable")),
+    node("div", "provider-between", node("h4", "", action.measure_title), badge("Draft · Clinician review", "unverifiable")),
     node("p", "", action.provider_action || action.clinical_reason));
 
-  if (plan?.steps.length) {
+  if (plan.steps.length) {
     const pending = [];
     const steps = node("ol", "provider-steps", ...plan.steps.map(step => {
-      const requiresApproval = step.status === "awaiting_clinician";
-      const status = requiresApproval ? badge("Needs sign-off", "unverifiable")
+      const key = JSON.stringify([patientId, action.measure, step.kind, step.label]);
+      const requiresApproval = step.status === "awaiting_clinician" && !approvedSteps.has(key);
+      const status = approvedSteps.has(key) ? badge("Approved", "met")
+        : requiresApproval ? badge("Needs sign-off", "unverifiable")
         : step.status === "ready_to_send" ? badge("Ready", "met") : badge("Blocked", "gap");
-      if (requiresApproval) pending.push(status);
-      return node("li", "", node("div", "provider-between", node("strong", "", step.label), status),
+      if (requiresApproval) pending.push({key, status});
+      return node("li", "", node("div", "provider-between",
+        node("div", "provider-step-name", stepKinds[step.kind] ? badge(stepKinds[step.kind]) : null,
+          node("strong", "", step.label)), status),
         node("p", "provider-meta", step.detail));
     }));
-    const approval = node("button", "care-button", pending.length ? "Approve all steps" : "Approved");
-    approval.type = "button";
-    approval.disabled = pending.length === 0;
-    const notice = node("p", "provider-meta", "Demo only. No orders or messages are sent.");
+    const isApproved = plan.steps.some(step => step.status === "awaiting_clinician") && !pending.length;
+    const approval = pending.length || isApproved ? node("button", "care-button", isApproved
+      ? "Approved" : `Approve ${pending.length} step${pending.length === 1 ? "" : "s"}`) : null;
+    const notice = node("p", "provider-meta", isApproved
+      ? "Approved for this demo only. No orders or messages were sent."
+      : "Demo only. No orders or messages are sent.");
     notice.setAttribute("role", "status");
-    approval.addEventListener("click", () => {
-      for (const status of pending) {
-        status.textContent = "Approved";
-        status.classList.replace("unverifiable", "met");
-      }
-      approval.textContent = "Approved";
-      approval.disabled = true;
-      notice.textContent = "Approved for this demo only. No orders or messages were sent.";
-    });
-    order.append(steps, ...plan.notes.filter(note =>
-      note.startsWith("Personalised") || note.includes("record") || note.includes("therapy decision"))
-      .map(note => node("p", "provider-meta", note)), approval, notice);
+    if (approval) {
+      approval.type = "button";
+      approval.disabled = isApproved;
+      approval.addEventListener("click", () => {
+        for (const {key, status} of pending) {
+          approvedSteps.add(key);
+          status.textContent = "Approved";
+          status.classList.replace("unverifiable", "met");
+        }
+        approval.textContent = "Approved";
+        approval.disabled = true;
+        notice.textContent = "Approved for this demo only. No orders or messages were sent.";
+      });
+    }
+    order.append(steps, ...plan.notes.filter(note => !note.startsWith("Nothing is transmitted"))
+      .map(note => node("p", "provider-meta", note)), ...[approval, notice].filter(Boolean));
   }
   order.append(facts([["Satisfies", action.measure_title], ["Why ranked here", action.why]]),
     node("p", "provider-meta", programs(measure)), sources(action.sources));
@@ -208,53 +263,41 @@ function planCard(action, measure) {
 }
 
 function listSection(title, values) {
-  return values.length ? section(title, node("div", "care-card provider-card",
+  return values.length ? patientSection(title, node("div", "care-card provider-card",
     node("ul", "provider-list", ...values.map(value => node("li", "", value))))) : null;
 }
 
-function renderPatient(payload, patient) {
+function renderPatient(detail, payload, patient) {
   const measures = patient.measures.filter(result => result.status !== "not_eligible");
+  const plans = patient.actions.filter(action => action.fulfillment);
   const conditions = patient.conditions.filter(value => /diabet|hypertens|kidney|renal/i.test(value))
     .map(value => value.replace(" (disorder)", ""));
+  const name = node("h2", "", patient.name);
+  name.tabIndex = -1;
   document.title = `${patient.name} · Tandem clinician panel`;
-  main.replaceChildren(
-    link("‹ Back to panel", "/provider", "provider-back"),
-    pageHeader("Patient detail", patient.name,
-      `${patient.age} years · ${patient.sex} · Panel management · Not for time-critical decisions`,
+  detail.replaceChildren(
+    node("div", "provider-patient-header",
+      node("div", "", node("p", "provider-kicker", "Patient detail"), name,
+        node("p", "care-muted", `${patient.age} years · ${patient.sex}`)),
       link("Open visit prep", `/clinician/patients/${encodeURIComponent(patient.id)}/prep`,
         "care-button care-button--secondary")),
-    node("div", "provider-columns",
-      node("div", "provider-stack",
-        section("Measure status", ...(measures.length ? measures.map(result =>
-          measureResult(result, payload.measures[result.measure_id])) :
-          [node("p", "care-card", "No applicable measure results.")])),
-        readings(patient, payload.measures.CBP)),
-      node("div", "provider-stack",
-        listSection("Plan adapted for", patient.context.reasons.map(reason =>
-          reason.charAt(0).toUpperCase() + reason.slice(1))),
-        section("Draft care plans", ...(patient.actions.length ? patient.actions.map(action =>
-          planCard(action, payload.measures[action.measure])) :
-          [node("p", "care-card", "No care plans to review.")])),
-        listSection("Relevant conditions", conditions))));
+    listSection("Plan adapted for", patient.context.reasons.map(reason =>
+      reason.charAt(0).toUpperCase() + reason.slice(1))),
+    patientSection("Measure status", ...(measures.length ? measures.map(result =>
+      measureResult(result, payload.measures[result.measure_id])) :
+      [node("p", "care-card", "No applicable measure results.")])),
+    readings(patient, payload.measures.CBP),
+    patientSection("Draft care plans", ...(plans.length ? plans.map(action =>
+      planCard(patient.id, action, payload.measures[action.measure])) :
+      [node("p", "care-card", "No care plans to review.")])),
+    listSection("Relevant conditions", conditions));
 }
 
 async function start() {
   const response = await fetch("/api/panel");
   const payload = await response.json();
   if (!response.ok) throw new Error(payload.error || "Panel data unavailable.");
-  const match = location.pathname.match(/^\/provider\/patients\/([^/]+)\/?$/);
-  if (!match) {
-    renderPanel(payload);
-  } else {
-    const id = decodeURIComponent(match[1]);
-    if (!Object.hasOwn(payload.patients, id)) {
-      main.replaceChildren(
-        pageHeader("Patient detail", "Patient not found", "This patient is not in the current panel."),
-        link("Back to panel", "/provider"));
-      return;
-    }
-    renderPatient(payload, payload.patients[id]);
-  }
+  renderPanel(payload);
 }
 
 start().catch(error => {
