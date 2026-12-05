@@ -1,0 +1,20 @@
+[project]
+name = "tandem"
+version = "0.1.0"
+description = "Two-sided app for primary-care quality incentive programs: provider care-gap worklist + patient actions"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+api = ["fastapi>=0.115", "uvicorn>=0.32"]
+
+[project.scripts]
+tandem = "tandem.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["tandem*"]

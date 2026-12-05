@@ -1,0 +1,176 @@
+"""Measure engine tests: synthetic facts, exact expected determinations."""
+from datetime import date
+
+import pytest
+
+from tandem.fhir import Obs, PatientFacts
+from tandem.measures import EXCLUDED, GAP, MET, NOT_ELIGIBLE, UNVERIFIABLE, MeasureEngine, parse_spec
+
+AS_OF = date(2026, 12, 5)
+HTN = "59621000"
+DM = "44054006"
+
+
+def patient(**kw) -> PatientFacts:
+    base = dict(id="p1", name="Test Patient", birth_date="1970-01-01", sex="female",
+                conditions=[], observations=[], procedures=[], medications=[],
+                encounters=[{"date": "2026-03-01", "class": "AMB", "type": "visit"}])
+    return PatientFacts(**{**base, **kw})
+
+
+def bp(d, sys_, dia, source="ehr"):
+    return [Obs("8480-6", d, sys_, "mm[Hg]", source), Obs("8462-4", d, dia, "mm[Hg]", source)]
+
+
+@pytest.fixture(scope="module")
+def engine():
+    return MeasureEngine()
+
+
+def one(engine, facts, mid):
+    return next(g for g in engine.evaluate_patient(facts, AS_OF) if g.measure_id == mid)
+
+
+# ---------- CBP ----------
+
+def test_cbp_controlled_is_met(engine):
+    g = one(engine, patient(conditions=[{"code": HTN, "display": "HTN", "onset": "2020-01-01"}],
+                            observations=bp("2026-06-01", 128, 78)), "CBP")
+    assert g.status == MET and g.value == "128/78"
+
+
+@pytest.mark.parametrize("sys_,dia", [(145, 85), (135, 95), (145, 95), (140, 90)])
+def test_cbp_uncontrolled_is_gap(engine, sys_, dia):
+    """140/90 itself is a gap: the numerator requires strictly below both thresholds."""
+    g = one(engine, patient(conditions=[{"code": HTN, "display": "HTN", "onset": "2020-01-01"}],
+                            observations=bp("2026-06-01", sys_, dia)), "CBP")
+    assert g.status == GAP and g.actionable
+
+
+def test_cbp_uses_most_recent_reading(engine):
+    obs = bp("2026-02-01", 180, 110) + bp("2026-09-01", 120, 70)
+    g = one(engine, patient(conditions=[{"code": HTN, "display": "HTN", "onset": "2020-01-01"}],
+                            observations=obs), "CBP")
+    assert g.status == MET and g.observed_on == "2026-09-01"
+
+
+def test_cbp_lowest_reading_on_the_same_day_counts(engine):
+    obs = bp("2026-09-01", 150, 95) + bp("2026-09-01", 132, 84)
+    g = one(engine, patient(conditions=[{"code": HTN, "display": "HTN", "onset": "2020-01-01"}],
+                            observations=obs), "CBP")
+    assert g.status == MET and g.value == "132/84"
+
+
+def test_cbp_no_reading_is_unverifiable_not_gap(engine):
+    g = one(engine, patient(conditions=[{"code": HTN, "display": "HTN", "onset": "2020-01-01"}]), "CBP")
+    assert g.status == UNVERIFIABLE and not g.actionable
+
+
+def test_cbp_prior_year_reading_does_not_count(engine):
+    g = one(engine, patient(conditions=[{"code": HTN, "display": "HTN", "onset": "2020-01-01"}],
+                            observations=bp("2025-06-01", 120, 70)), "CBP")
+    assert g.status == UNVERIFIABLE
+
+
+def test_cbp_unpaired_readings_are_unverifiable(engine):
+    obs = [Obs("8480-6", "2026-06-01", 130, "mm[Hg]"), Obs("8462-4", "2026-05-01", 80, "mm[Hg]")]
+    g = one(engine, patient(conditions=[{"code": HTN, "display": "HTN", "onset": "2020-01-01"}],
+                            observations=obs), "CBP")
+    assert g.status == UNVERIFIABLE
+
+
+def test_cbp_patient_reported_reading_is_labeled(engine):
+    g = one(engine, patient(conditions=[{"code": HTN, "display": "HTN", "onset": "2020-01-01"}],
+                            observations=bp("2026-06-01", 125, 75, source="patient")), "CBP")
+    assert g.status == MET and "patient-reported" in g.reason and g.detail["source"] == "patient"
+
+
+def test_cbp_requires_diagnosis_and_visit(engine):
+    assert one(engine, patient(observations=bp("2026-06-01", 180, 110)), "CBP").status == NOT_ELIGIBLE
+    g = one(engine, patient(conditions=[{"code": HTN, "display": "HTN", "onset": "2020-01-01"}],
+                            observations=bp("2026-06-01", 180, 110), encounters=[]), "CBP")
+    assert g.status == NOT_ELIGIBLE and "No encounter" in g.reason
+
+
+@pytest.mark.parametrize("age_birth,expected", [("1930-01-01", NOT_ELIGIBLE), ("2012-01-01", NOT_ELIGIBLE),
+                                                ("1970-01-01", GAP)])
+def test_cbp_age_bounds(engine, age_birth, expected):
+    g = one(engine, patient(birth_date=age_birth,
+                            conditions=[{"code": HTN, "display": "HTN", "onset": "2020-01-01"}],
+                            observations=bp("2026-06-01", 180, 110)), "CBP")
+    assert g.status == expected
+
+
+def test_cbp_esrd_excluded(engine):
+    g = one(engine, patient(conditions=[{"code": HTN, "display": "HTN", "onset": "2020-01-01"},
+                                        {"code": "46177005", "display": "ESRD", "onset": "2024-01-01"}],
+                            observations=bp("2026-06-01", 180, 110)), "CBP")
+    assert g.status == EXCLUDED and "ESRD" in g.reason
+
+
+def test_deceased_not_eligible(engine):
+    g = one(engine, patient(deceased=True,
+                            conditions=[{"code": HTN, "display": "HTN", "onset": "2020-01-01"}],
+                            observations=bp("2026-06-01", 180, 110)), "CBP")
+    assert g.status == NOT_ELIGIBLE
+
+
+# ---------- KED ----------
+
+def dm_patient(obs):
+    return patient(conditions=[{"code": DM, "display": "T2DM", "onset": "2019-01-01"}], observations=obs)
+
+
+def test_ked_both_components_met(engine):
+    g = one(engine, dm_patient([Obs("33914-3", "2026-04-01", 72, "mL/min"),
+                                Obs("14959-1", "2026-04-01", 18.0, "mg/g")]), "KED")
+    assert g.status == MET
+
+
+def test_ked_missing_uacr_is_gap_and_names_the_order(engine):
+    g = one(engine, dm_patient([Obs("33914-3", "2026-04-01", 72, "mL/min")]), "KED")
+    assert g.status == GAP and "uACR" in g.action and g.detail["missing"] == ["uacr"]
+    assert "eGFR (blood) done 2026-04-01" in g.reason
+
+
+def test_ked_missing_both_is_gap(engine):
+    g = one(engine, dm_patient([]), "KED")
+    assert g.status == GAP and set(g.detail["missing"]) == {"egfr", "uacr"}
+
+
+def test_ked_components_may_be_on_different_dates(engine):
+    g = one(engine, dm_patient([Obs("33914-3", "2026-02-01", 72, "mL/min"),
+                                Obs("14959-1", "2026-11-01", 18.0, "mg/g")]), "KED")
+    assert g.status == MET
+
+
+def test_ked_prior_year_component_does_not_count(engine):
+    g = one(engine, dm_patient([Obs("33914-3", "2026-02-01", 72, "mL/min"),
+                                Obs("14959-1", "2025-11-01", 18.0, "mg/g")]), "KED")
+    assert g.status == GAP and g.detail["missing"] == ["uacr"]
+
+
+def test_ked_ignores_patient_reported_labs(engine):
+    """Labs must come from the EHR; a self-reported lab value can't satisfy KED."""
+    g = one(engine, dm_patient([Obs("33914-3", "2026-02-01", 72, "mL/min"),
+                                Obs("14959-1", "2026-11-01", 18.0, "mg/g", "patient")]), "KED")
+    assert g.status == GAP
+
+
+def test_ked_requires_diabetes(engine):
+    g = one(engine, patient(observations=[Obs("33914-3", "2026-04-01", 72, "mL/min")]), "KED")
+    assert g.status == NOT_ELIGIBLE
+
+
+# ---------- spec integrity ----------
+
+def test_spec_requires_source():
+    with pytest.raises(ValueError, match="source"):
+        parse_spec({"id": "X", "title": "t", "programs": {}, "measure_type": "process",
+                    "params": {}, "value_sets": {}, "sources": []})
+
+
+def test_every_spec_declares_sources_and_programs(engine):
+    for spec in engine.specs.values():
+        assert spec.sources and all(s.startswith("http") for s in spec.sources)
+        assert spec.programs

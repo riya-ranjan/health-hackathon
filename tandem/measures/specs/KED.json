@@ -1,0 +1,44 @@
+{
+ "id": "KED",
+ "title": "Kidney Health Evaluation for Patients With Diabetes",
+ "short_title": "Kidney eval (diabetes)",
+ "programs": {"hedis": "KED", "mips": "Q476"},
+ "measure_type": "process",
+ "high_priority": false,
+ "params": {
+   "age_min": 18,
+   "age_max": 85,
+   "min_encounters": 1,
+   "requires_both": ["egfr", "uacr"],
+   "window": "measurement_year",
+   "diagnosis_value_sets": ["diabetes"],
+   "exclusion_value_sets": ["esrd", "kidney_transplant", "hospice", "palliative_care"],
+   "allowed_sources": ["ehr"],
+   "action": "Order eGFR and urine albumin-creatinine ratio (uACR). Both are required in the same measurement year.",
+   "patient_action": "You are due for a urine test that checks your kidneys. It can be done at your next visit."
+ },
+ "value_sets": {
+   "diabetes": ["44054006", "368581000119106", "422034002", "127013003", "90781000119102",
+                "157141000119108", "73211009", "46635009", "E119", "E109"],
+   "egfr": ["33914-3", "48642-3", "48643-1", "62238-1", "98979-8", "77147-7", "50044-7"],
+   "uacr": ["9318-7", "14959-1", "32294-1", "13705-9", "14958-3", "30000-4"],
+   "esrd": ["46177005", "433146000", "204949001", "714152005", "N186"],
+   "kidney_transplant": ["161665007", "707148007", "58797008"],
+   "hospice": ["170935008", "170936009", "305336008", "Z515"],
+   "palliative_care": ["103735009", "443288003", "Z5189"]
+ },
+ "sources": [
+   "https://www.uhcprovider.com/content/dam/provider/docs/public/reports/path/2026-PATH-Ref-Guide.pdf",
+   "https://www.hopkinsmedicine.org/-/media/johns-hopkins-health-plans/documents/all_plans/2026-hedis-quality-measures-tip-sheet.pdf"
+ ],
+ "notes": [
+   "Denominator ages 18-85 with type 1 or type 2 diabetes. Numerator requires BOTH an eGFR and a uACR during the measurement period; they may be on the same or different dates (secondary sources: health-plan MY2026 guides).",
+   "A uACR requires both a urine albumin and a urine creatinine, or a ratio result directly.",
+   "MY2026 adds required race/ethnicity stratification for this measure.",
+   "This is the highest-yield gap in our demo panel: lab-orderable, unambiguous, and commonly missed because eGFR is bundled in routine panels while uACR must be ordered deliberately."
+ ],
+ "unverified": [
+   "Exact value-set code lists are representative, not the official NCQA/VSAC value sets.",
+   "Whether a urine albumin alone (without a paired creatinine) satisfies the uACR component is not confirmed; the evaluator currently requires a uACR-coded result."
+ ]
+}
