@@ -27,6 +27,12 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         ITSAppUsesNonExemptEncryption: false
+        NSMicrophoneUsageDescription: >-
+          Tandem uses the microphone so you can speak your check-in to the
+          health coach instead of typing it.
+        NSSpeechRecognitionUsageDescription: >-
+          Your speech is turned into text on this device so the coach can read
+          your check-in. Recordings are not saved or sent anywhere.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: health.tandem.app

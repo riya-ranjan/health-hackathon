@@ -17,6 +17,7 @@ struct CoachView: View {
     @State private var showReview = false
     @State private var publishTask: Task<Void, Never>?
     @State private var voice = CoachVoice()
+    @State private var dictation = CoachDictation()
     @FocusState private var composerFocused: Bool
 
     private struct Message: Identifiable {
@@ -39,6 +40,26 @@ struct CoachView: View {
         var date: Date
     }
 
+    /// Hold-free: tap to start talking, tap again to send what was heard.
+    private var micButton: some View {
+        Button {
+            composerFocused = false
+            if dictation.isBusy {
+                Task { if let heard = await dictation.stopAndTranscribe() { submit(heard) } }
+            } else {
+                voice.stop()          // don't record the coach talking over the patient
+                Task { await dictation.start() }
+            }
+        } label: {
+            Image(systemName: dictation.isListening ? "stop.circle.fill" : "mic.fill")
+                .font(.system(size: 21, weight: .semibold))
+                .frame(width: CoachTokens.patientTarget, height: CoachTokens.patientTarget)
+                .background(dictation.isListening ? CoachTokens.primary.opacity(0.18) : CoachTokens.surfaceMuted,
+                            in: RoundedRectangle(cornerRadius: CoachTokens.controlRadius))
+        }
+        .accessibilityLabel(dictation.isListening ? "Stop talking and send" : "Talk to the coach")
+    }
+
     private var store: CoachStore { CoachStore(patientID: patient.id) }
 
     var body: some View {
@@ -54,6 +75,13 @@ struct CoachView: View {
         .tint(CoachTokens.primary)
         .environment(\.colorScheme, .light)
         .onAppear(perform: start)
+        .task {
+            if ProcessInfo.processInfo.arguments.contains("-mictest") {
+                await dictation.start()
+                try? await Task.sleep(for: .seconds(4))
+                if let heard = await dictation.stopAndTranscribe() { submit(heard) }
+            }
+        }
         .sheet(isPresented: $showProgress) {
             CoachProgressView(patientID: patient.id, correction: beginCorrection)
         }
@@ -247,7 +275,43 @@ struct CoachView: View {
                         }
                     }
                 }
+                if dictation.isBusy {
+                    HStack(spacing: CoachTokens.space2) {
+                        Image(systemName: "waveform")
+                            .foregroundStyle(CoachTokens.primary)
+                            .symbolEffect(.variableColor.iterative, options: .repeating)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(dictation.isListening ? "Listening — tap stop when you're done"
+                                                       : "Turning that into text…")
+                                .font(CoachTokens.patientBody)
+                            Text("Your recording is sent to a speech service to be transcribed.")
+                                .font(.system(size: 11)).foregroundStyle(CoachTokens.muted)
+                        }
+                        Spacer()
+                    }
+                    .padding(.horizontal, CoachTokens.space3)
+                    .padding(.vertical, CoachTokens.space2)
+                    .background(CoachTokens.primary.opacity(0.09),
+                                in: RoundedRectangle(cornerRadius: CoachTokens.controlRadius))
+                    .accessibilityLabel(dictation.isListening ? "Listening" : "Transcribing")
+                }
+                if case .denied(let why) = dictation.state {
+                    Text(why).font(CoachTokens.label).foregroundStyle(CoachTokens.muted)
+                }
+                if case .unavailable(let why) = dictation.state {
+                    Text(why).font(CoachTokens.label).foregroundStyle(CoachTokens.muted)
+                }
+                if !dictation.diagnostics.isEmpty, !dictation.isBusy,
+                   dictation.state != .idle {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(dictation.diagnostics, id: \.self) { line in
+                            Text(line).font(.system(size: 10, design: .monospaced))
+                                .foregroundStyle(CoachTokens.muted)
+                        }
+                    }
+                }
                 HStack(alignment: .bottom, spacing: CoachTokens.space2) {
+                    micButton
                     TextField("Type your reply", text: $draft, axis: .vertical)
                         .accessibilityLabel("Your message")
                         .font(CoachTokens.patientBody)
@@ -342,8 +406,13 @@ struct CoachView: View {
         askNext()
     }
 
-    private func send() {
-        let message = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+    private func send() { submit(draft) }
+
+    /// One path for typed and spoken input alike: the transcript is parsed by
+    /// the same deterministic model, so speaking changes how the words arrive
+    /// and nothing about how they are understood.
+    private func submit(_ raw: String) {
+        let message = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !message.isEmpty else { return }
         composerFocused = false
         resultMessage = nil

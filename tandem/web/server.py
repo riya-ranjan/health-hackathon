@@ -196,8 +196,25 @@ def handler_for(app: ClinicianApp):
                                   HTTPStatus.SERVICE_UNAVAILABLE)
             self._send(HTTPStatus.OK, audio, "audio/mpeg")
 
+        def _transcribe(self) -> None:
+            """Accept raw audio bytes and return the recognised text."""
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= voice.MAX_AUDIO_BYTES:
+                raise ValueError("Expected an audio body under 8 MB")
+            audio = self.rfile.read(length)
+            try:
+                text = voice.transcribe(audio)
+            except voice.VoiceUnavailable as unavailable:
+                return self._json({"error": str(unavailable)}, HTTPStatus.SERVICE_UNAVAILABLE)
+            self._json({"text": text})
+
         def do_POST(self) -> None:
             path = urlsplit(self.path).path
+            if path == "/api/voice/transcribe":
+                try:
+                    return self._transcribe()
+                except (TypeError, ValueError) as error:
+                    return self._json({"error": str(error)}, HTTPStatus.BAD_REQUEST)
             if path == "/api/voice/speak":
                 try:
                     return self._speak()

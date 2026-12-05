@@ -24,6 +24,7 @@ import urllib.error
 import urllib.request
 
 ENDPOINT = "https://api.elevenlabs.io/v1/text-to-speech"
+STT_ENDPOINT = "https://api.elevenlabs.io/v1/speech-to-text"
 
 # The repository root, so .env is found however the server was started.
 _ENV_FILE = pathlib.Path(__file__).resolve().parents[2] / ".env"
@@ -135,3 +136,72 @@ def speak(text: str, *, assistant_authored: bool, voice_id: str | None = None,
     if not audio:
         raise VoiceUnavailable("Speech service returned no audio.")
     return audio
+
+
+# Transcription model. Scribe is ElevenLabs' speech-to-text model.
+STT_MODEL = "scribe_v1"
+
+# A check-in is a sentence or two. Anything much larger is a bug.
+MAX_AUDIO_BYTES = 8 * 1024 * 1024
+
+
+def transcribe(audio: bytes, *, filename: str = "speech.m4a",
+               timeout: float = 30.0) -> str:
+    """Turn recorded speech into text, or raise VoiceUnavailable with a reason.
+
+    NOTE ON PRIVACY, because it differs from `speak()`: this sends the
+    patient's own recorded audio to a third party. Synthesis only ever sends
+    the app's own words, but transcription cannot work without the recording.
+    The app says so on screen before it listens. With synthetic demo patients
+    this is harmless; for real patients it would need a BAA with the vendor, or
+    on-device recognition instead.
+    """
+    if not audio:
+        raise VoiceUnavailable("No audio was recorded.")
+    if len(audio) > MAX_AUDIO_BYTES:
+        raise VoiceUnavailable("That recording is too long.")
+
+    key = api_key()
+    if key is None:
+        raise VoiceUnavailable(
+            "ELEVENLABS_API_KEY is not set, so speech cannot be transcribed.")
+
+    boundary = "----tandem" + os.urandom(12).hex()
+    parts: list[bytes] = []
+
+    def field(name: str, value: str) -> None:
+        parts.append(
+            f"--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n"
+            f"{value}\r\n".encode())
+
+    field("model_id", STT_MODEL)
+    parts.append(
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; "
+        f"filename=\"{filename}\"\r\nContent-Type: application/octet-stream\r\n\r\n".encode())
+    parts.append(audio)
+    parts.append(f"\r\n--{boundary}--\r\n".encode())
+    body = b"".join(parts)
+
+    request = urllib.request.Request(
+        STT_ENDPOINT, data=body,
+        headers={"xi-api-key": key,
+                 "Content-Type": f"multipart/form-data; boundary={boundary}",
+                 "Accept": "application/json"},
+        method="POST")
+
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            payload = json.loads(response.read())
+    except urllib.error.HTTPError as error:
+        detail = {400: "the recording was rejected", 401: "the API key was rejected",
+                  422: "the audio format is not supported",
+                  429: "the rate limit or quota was reached"}.get(
+                      error.code, f"HTTP {error.code}")
+        raise VoiceUnavailable(f"Transcription: {detail}.") from None
+    except urllib.error.URLError as error:
+        raise VoiceUnavailable(f"Transcription service unreachable: {error.reason}.") from None
+
+    text = (payload.get("text") or "").strip()
+    if not text:
+        raise VoiceUnavailable("Nothing was recognised in that recording.")
+    return text
