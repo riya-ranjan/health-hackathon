@@ -27,11 +27,16 @@ struct WelcomeView: View {
             VStack(alignment: .leading, spacing: 11) {
                 Button("Create an account") { creating = true }
                     .buttonStyle(PrimaryButtonStyle())
-                Button("I already have one") { creating = true }
+
+                // There is no server, so there is nothing to sign in against.
+                // Rather than a sign-in button that quietly opens sign-up, this
+                // says what it does: load the prepared demo account.
+                Button("Use the demo account") { store.useDemoAccount() }
                     .buttonStyle(SecondaryButtonStyle())
             }
 
-            Text("Demo account. Held on this phone, never sent anywhere.")
+            Text("Demo account. Held on this phone, never sent anywhere. "
+                 + "There is no sign-in because there is no server.")
                 .font(Theme.label(11, .regular))
                 .foregroundStyle(Theme.muted)
                 .padding(.top, 14)

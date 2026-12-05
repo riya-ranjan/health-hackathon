@@ -51,11 +51,7 @@ final class AccountStore {
         // type an email on a simulator keyboard. It only ever runs when no real
         // account exists, and the record it links to is synthetic.
         if args.contains("-signedin") {
-            save(Account(fullName: "Jimmy Jefferson Friesen",
-                         email: "jimmy@example.com",
-                         birthDate: "1966-04-12",
-                         linkedPatientId: nil,      // falls back to top of worklist
-                         createdAt: Date()))
+            useDemoAccount()
         }
     }
 
@@ -85,6 +81,16 @@ final class AccountStore {
         let new = Account(fullName: name, email: mail, birthDate: birthDate,
                           linkedPatientId: linkedPatientId, createdAt: Date())
         save(new)
+    }
+
+    /// The account the `-signedin` launch flag seeds, also reachable from the
+    /// welcome screen so a walkthrough never has to type on a simulator.
+    func useDemoAccount() {
+        save(Account(fullName: "Jimmy Jefferson Friesen",
+                     email: "jimmy@example.com",
+                     birthDate: "1966-04-12",
+                     linkedPatientId: nil,
+                     createdAt: Date()))
     }
 
     func link(patientId: String) {
