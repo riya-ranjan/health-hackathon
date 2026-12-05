@@ -20,6 +20,7 @@ struct CoachView: View {
     @State private var usingChatGPT = false
     @State private var publishTask: Task<Void, Never>?
     @FocusState private var composerFocused: Bool
+    private let chatGPTLabel = "AI draft (ChatGPT), not a clinician"
 
     private struct Message: Identifiable {
         let id = UUID()
@@ -87,7 +88,7 @@ struct CoachView: View {
             Text("Health coach")
                 .font(CoachTokens.page)
                 .accessibilityAddTraits(.isHeader)
-            Text(usingChatGPT ? "AI coach (ChatGPT) — not a clinician" : "Demo AI — not a clinician")
+            Text(usingChatGPT ? chatGPTLabel : "Demo AI — not a clinician")
                 .font(CoachTokens.label.weight(.medium))
                 .foregroundStyle(CoachTokens.muted)
         }
@@ -166,7 +167,7 @@ struct CoachView: View {
 
     private func bubble(_ message: Message) -> some View {
         VStack(alignment: .leading, spacing: CoachTokens.space1) {
-            Text(message.fromPatient ? "You" : (message.fromChatGPT ? "ChatGPT" : "Demo AI"))
+            Text(message.fromPatient ? "You" : (message.fromChatGPT ? chatGPTLabel : "Demo AI"))
                 .font(CoachTokens.label.weight(.semibold))
                 .foregroundStyle(CoachTokens.muted)
             Text(message.text)

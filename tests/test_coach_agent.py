@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from tandem.agent.coach import run_coach
 
 
@@ -39,6 +41,38 @@ def test_agent_drafts_booking_reading_review_and_relays_approved_plan():
     assert "30 minutes" in response["reply"]
     assert "Test treatment advice" not in response["reply"]
     assert json.loads(backend.rounds[1][0][-1]["content"]) == {"status": "patient_confirmation_required"}
+
+
+def test_agent_passes_through_final_reply_and_appends_confirmations():
+    draft = "Thanks for checking in. What would you like to focus on today?"
+    backend = MockBackend(
+        {"content": "Not the final reply.", "tool_calls": [
+            call("log_reading", category="blood_pressure", value=128, value2=82, text="128/82"),
+            call("book_visit"),
+        ]},
+        {"content": draft},
+    )
+    response = run_coach(backend, [{"role": "user", "content": "My BP was 128/82. Please book a visit."}], None)
+    assert response["reply"] == (
+        draft + " Nothing is saved until you confirm. "
+        "You can choose a clinician and time in Visits. Nothing is booked until you confirm."
+    )
+
+
+@pytest.mark.parametrize("draft", [
+    "Change your medication.",
+    "Try taking 5 mg in the morning.",
+    "This suggests hypertension.",
+    "You have a condition that needs attention.",
+    "That reading is high.",
+    "That reading is NORMAL.",
+    "That number looks dangerous.",
+])
+def test_agent_replaces_unsafe_final_reply_with_safe_copy(draft):
+    response = run_coach(MockBackend({"content": draft}), [{"role": "user", "content": "What do you think?"}], None)
+    assert response["reply"] == (
+        "I can help log a check-in, show your care plan, or open visit scheduling. For urgent help, call 911."
+    )
 
 
 def test_agent_tool_round_limit_and_unsupported_or_invented_values():
