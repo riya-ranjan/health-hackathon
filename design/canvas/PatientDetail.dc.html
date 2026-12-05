@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Patient detail for the provider</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#0B5E57;text-decoration:none}
+a:hover{color:#073F3A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FAFAF8; color: #16181B; display: flex; flex-direction: column; overflow: hidden">
+
+  <div style="padding: 16px 20px 13px; border-bottom: 1px solid #E4E3DD; display: flex; flex-direction: column; gap: 9px">
+    <a href="Main.dc.html" style="font-size: 11px; font-weight: 600; color: #0B5E57">&#8249; Worklist</a>
+    <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
+      <div style="font-size: 18px; font-weight: 700; letter-spacing: -0.3px">Jimmy Friesen</div>
+      <div style="font-size: 11px; color: #5F646C; font-weight: 500; white-space: nowrap">60 · male</div>
+    </div>
+    <div style="display: flex; gap: 5px; flex-wrap: wrap">
+      <span style="font-size: 10px; font-weight: 500; color: #44484F; background: #EDECE6; padding: 2px 7px; border-radius: 20px">Hypertension</span>
+      <span style="font-size: 10px; font-weight: 500; color: #44484F; background: #EDECE6; padding: 2px 7px; border-radius: 20px">Type 2 diabetes</span>
+      <span style="font-size: 10px; font-weight: 500; color: #44484F; background: #EDECE6; padding: 2px 7px; border-radius: 20px">CKD stage 3</span>
+      <span style="font-size: 10px; font-weight: 500; color: #44484F; background: #EDECE6; padding: 2px 7px; border-radius: 20px">Obesity</span>
+    </div>
+  </div>
+
+  <div style="flex-grow: 1; overflow-y: auto; padding: 15px 20px 20px; display: flex; flex-direction: column; gap: 14px">
+
+    <div style="background: #FBF1EC; border: 1px solid #E8CDBE; border-radius: 10px; padding: 11px 12px">
+      <div style="font-size: 11px; color: #7A3012; line-height: 1.5; font-weight: 500">Has CKD stage 3 and no urine albumin test this year. The kidney measure is open on a patient already known to have kidney disease.</div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="font-size: 11px; font-weight: 600; color: #5F646C; letter-spacing: 0.5px">OPEN GAPS &#183; 2</div>
+
+      <sc-for list="{{gaps}}" as="g" hint-placeholder-count="2">
+        <div style="background: #FFFFFF; border: 1px solid #E4E3DD; border-radius: 12px; overflow: hidden">
+          <div style="padding: 13px 14px; display: flex; flex-direction: column; gap: 8px">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
+              <div style="font-size: 13px; font-weight: 600; line-height: 1.25">{{g.title}}</div>
+              <span style="font-size: 10px; font-weight: 600; color: #FFFFFF; background: {{g.accent}}; padding: 2px 7px; border-radius: 20px; white-space: nowrap">{{g.badge}}</span>
+            </div>
+            <div style="font-size: 11px; color: #44484F; line-height: 1.5">{{g.finding}}</div>
+            <div style="font-size: 10px; color: #5F646C; line-height: 1.45; padding-top: 2px; border-top: 1px solid #F0EFE9">Determined by rule, not by a model &#183; {{g.rule}}</div>
+          </div>
+          <div style="background: #F6F5F1; border-top: 1px solid #E4E3DD; padding: 11px 14px; display: flex; flex-direction: column; gap: 9px">
+            <div style="font-size: 11px; font-weight: 600; color: #16181B; line-height: 1.45">{{g.order}}</div>
+            <div style="display: flex; gap: 7px; align-items: center">
+              <button type="button" onClick="{{g.place}}" style="font-family: inherit; font-size: 12px; font-weight: 600; color: #FFFFFF; background: #0B5E57; border: none; border-radius: 8px; padding: 10px 14px; min-height: 44px; cursor: pointer; flex-grow: 1">{{g.cta}}</button>
+              <button type="button" onClick="{{g.dismiss}}" style="font-family: inherit; font-size: 12px; font-weight: 500; color: #44484F; background: #FFFFFF; border: 1px solid #D6D4CB; border-radius: 8px; padding: 10px 12px; min-height: 44px; cursor: pointer">Not now</button>
+            </div>
+            <div style="font-size: 10px; color: #5F646C; line-height: 1.4">Drafted for you &#183; needs your signature before it goes anywhere</div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="background: #FFFFFF; border: 1px solid #E4E3DD; border-radius: 12px; padding: 13px 14px; display: flex; flex-direction: column; gap: 11px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <div style="font-size: 12px; font-weight: 600">Blood pressure, last 5</div>
+        <div style="font-size: 10px; color: #5F646C">goal under 140/90</div>
+      </div>
+      <div style="display: flex; align-items: flex-end; gap: 10px; height: 72px">
+        <sc-for list="{{trend}}" as="t" hint-placeholder-count="5">
+          <div style="flex-grow: 1; display: flex; flex-direction: column; align-items: center; gap: 5px">
+            <div style="font-size: 9px; color: #44484F; font-weight: 600">{{t.label}}</div>
+            <div style="width: 100%; background: {{t.color}}; height: {{t.height}}; border-radius: 3px 3px 0 0"></div>
+            <div style="font-size: 9px; color: #5F646C">{{t.date}}</div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="font-size: 11px; color: #44484F; line-height: 1.45">Coming down over the year, still above goal at every visit.</div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <div style="font-size: 10px; color: #5F646C; line-height: 1.5">Every determination above traces to its published measure specification. Synthetic patient record.</div>
+      <a href="PatientToday.dc.html" style="font-size: 11px; font-weight: 600">See what this patient sees &#8250;</a>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { placed: {} };
+  }
+  renderVals() {
+    const place = (id) => () => this.setState({ placed: { ...this.state.placed, [id]: "placed" } });
+    const dismiss = (id) => () => this.setState({ placed: { ...this.state.placed, [id]: "deferred" } });
+    const label = (id, cta) =>
+      this.state.placed[id] === "placed" ? "Signed and sent"
+      : this.state.placed[id] === "deferred" ? "Deferred" : cta;
+
+    const gaps = [
+      {
+        id: "ked",
+        title: "Kidney Health Evaluation",
+        badge: "uACR due",
+        accent: "#0B5E57",
+        finding: "eGFR was drawn Aug 10. No urine albumin-creatinine ratio on file for 2026. The measure needs both components in the same year.",
+        rule: "HEDIS KED · MIPS Q476",
+        order: "Order: urine albumin-creatinine ratio (uACR), add to next lab draw",
+        cta: "Place lab order"
+      },
+      {
+        id: "cbp",
+        title: "Controlling High Blood Pressure",
+        badge: "143/109",
+        accent: "#9C3D17",
+        finding: "Most recent reading 143/109 on Aug 10 is above 140/90. Four months old — no reading since.",
+        rule: "HEDIS CBP · MIPS Q236 · CMS165",
+        order: "Order: nurse BP recheck, and send a home cuff so readings keep coming in",
+        cta: "Place recheck"
+      }
+    ].map((g) => ({ ...g, place: place(g.id), dismiss: dismiss(g.id), cta: label(g.id, g.cta) }));
+
+    const readings = [
+      { date: "Nov 25", sys: 154, dia: 110 },
+      { date: "Dec 15", sys: 145, dia: 117 },
+      { date: "Mar 16", sys: 151, dia: 113 },
+      { date: "Jun 1", sys: 149, dia: 118 },
+      { date: "Aug 10", sys: 143, dia: 109 }
+    ];
+    const trend = readings.map((r) => ({
+      label: r.sys + "/" + r.dia,
+      date: r.date,
+      height: Math.round((r.sys / 160) * 44) + "px",
+      color: r.sys >= 140 || r.dia >= 90 ? "#9C3D17" : "#2E6B45"
+    }));
+
+    return { gaps, trend };
+  }
+}
+</script>
+</body>
+</html>

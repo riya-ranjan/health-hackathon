@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Log a blood pressure reading</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#0B5E57;text-decoration:none}
+a:hover{color:#073F3A}
+input::placeholder{color:#9A9DA3}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FAFAF8; color: #16181B; display: flex; flex-direction: column; overflow: hidden">
+
+  <div style="padding: 16px 20px 13px; border-bottom: 1px solid #E4E3DD; display: flex; flex-direction: column; gap: 8px">
+    <a href="PatientToday.dc.html" style="font-size: 11px; font-weight: 600; color: #0B5E57">&#8249; Today</a>
+    <div style="font-size: 18px; font-weight: 700; letter-spacing: -0.3px">Log a reading</div>
+    <div style="font-size: 11px; color: #5F646C; line-height: 1.45">Type it however you like. Read on this phone, not sent anywhere to be understood.</div>
+  </div>
+
+  <div style="flex-grow: 1; overflow-y: auto; padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 14px">
+
+    <div style="display: flex; flex-direction: column; gap: 9px">
+      <label for="reading" style="font-size: 11px; font-weight: 600; color: #5F646C; letter-spacing: 0.4px">WHAT DID THE CUFF SAY?</label>
+      <input id="reading" type="text" value="{{text}}" onInput="{{onType}}" placeholder="128 over 82 this morning"
+             style="font-family: inherit; font-size: 15px; color: #16181B; background: #FFFFFF; border: 1px solid #D6D4CB; border-radius: 10px; padding: 13px 14px; min-height: 48px; box-sizing: border-box; width: 100%">
+      <div style="display: flex; gap: 6px; flex-wrap: wrap">
+        <sc-for list="{{examples}}" as="e" hint-placeholder-count="4">
+          <button type="button" onClick="{{e.pick}}" style="font-family: inherit; font-size: 11px; font-weight: 500; color: #44484F; background: #FFFFFF; border: 1px solid #D6D4CB; border-radius: 20px; padding: 7px 11px; min-height: 36px; cursor: pointer">{{e.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="background: {{resultBg}}; border: 1px solid {{resultBorder}}; border-radius: 12px; padding: 14px 15px; display: flex; flex-direction: column; gap: 9px">
+      <div style="font-size: 10px; font-weight: 600; color: #5F646C; letter-spacing: 0.4px">WHAT THE PHONE UNDERSTOOD</div>
+      <div style="font-size: 26px; font-weight: 700; letter-spacing: -0.6px; color: {{resultColor}}; line-height: 1.1">{{resultValue}}</div>
+      <div style="font-size: 12px; color: #44484F; line-height: 1.5">{{resultMessage}}</div>
+      <div style="display: flex; gap: 6px; flex-wrap: wrap; padding-top: 3px">
+        <span style="font-size: 10px; font-weight: 500; color: #44484F; background: #EDECE6; padding: 3px 8px; border-radius: 20px">{{resultMethod}}</span>
+        <span style="font-size: 10px; font-weight: 500; color: #44484F; background: #EDECE6; padding: 3px 8px; border-radius: 20px">{{resultConfidence}}</span>
+      </div>
+    </div>
+
+    <sc-if value="{{canSave}}" hint-placeholder-val="{{true}}">
+      <button type="button" onClick="{{save}}" style="font-family: inherit; font-size: 13px; font-weight: 600; color: #FFFFFF; background: #0B5E57; border: none; border-radius: 10px; padding: 14px; min-height: 48px; cursor: pointer; width: 100%">{{saveLabel}}</button>
+    </sc-if>
+
+    <sc-if value="{{blocked}}" hint-placeholder-val="{{true}}">
+      <div style="background: #FBF1EC; border: 1px solid #E8CDBE; border-radius: 10px; padding: 12px 13px">
+        <div style="font-size: 11px; color: #7A3012; line-height: 1.5; font-weight: 500">Nothing is saved until the numbers look like a real reading. A wrong number in your chart is worse than no number.</div>
+      </div>
+    </sc-if>
+
+    <div style="background: #FFFFFF; border: 1px solid #E4E3DD; border-radius: 12px; padding: 13px 14px; display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 11px; font-weight: 600; color: #5F646C; letter-spacing: 0.4px">WHY THIS MATTERS</div>
+      <div style="font-size: 11px; color: #44484F; line-height: 1.5">Your last clinic reading was 143/109 in August. Readings from home fill the four months since, so your care team is not deciding from one old number.</div>
+    </div>
+
+    <div style="font-size: 10px; color: #5F646C; line-height: 1.5; padding: 0 2px">Reading understood on-device. Only the two numbers and the date are shared with your clinic.</div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { text: "128 over 82 this morning", saved: false };
+  }
+
+  // Same rule as the Python: find a pair, then insist it is physiologically plausible.
+  parse(text) {
+    const m = /(?:^|[^\d])(\d{2,3})\s*(?:\/|\s+over\s+|\s+on\s+|-)\s*(\d{2,3})(?!\d)/i.exec(text || "");
+    if (!m) {
+      return { ok: false, blocked: false, value: "—",
+               message: "No blood pressure in there yet. Try something like “128 over 82”.",
+               method: "pattern match", confidence: "nothing found" };
+    }
+    const sys = parseInt(m[1], 10), dia = parseInt(m[2], 10);
+    const plausible = sys >= 60 && sys <= 260 && dia >= 30 && dia <= 160 && sys > dia;
+    if (!plausible) {
+      return { ok: false, blocked: true, value: sys + "/" + dia,
+               message: "That pair is outside the range a cuff can produce, so it will not be saved. Please check and type it again.",
+               method: "on-device, 3B", confidence: "rejected" };
+    }
+    const high = sys >= 140 || dia >= 90;
+    return { ok: true, blocked: false, value: sys + "/" + dia,
+             message: high
+               ? "Saved as above your goal of 140/90. Your care team will see it with your other readings."
+               : "Saved, and that is below your goal of 140/90. Nice.",
+             method: "on-device, 3B", confidence: "high confidence" };
+  }
+
+  renderVals() {
+    const r = this.parse(this.state.text);
+    const set = (t) => () => this.setState({ text: t, saved: false });
+
+    return {
+      text: this.state.text,
+      onType: (e) => this.setState({ text: e.target.value, saved: false }),
+      examples: [
+        { label: "128 over 82", pick: set("128 over 82 this morning") },
+        { label: "bp 152/94", pick: set("bp 152/94 after my walk") },
+        { label: "a bit high today", pick: set("felt a bit high today") },
+        { label: "900/50", pick: set("900/50") }
+      ],
+      resultValue: r.value,
+      resultMessage: r.message,
+      resultMethod: r.method,
+      resultConfidence: r.confidence,
+      resultColor: r.blocked ? "#9C3D17" : r.ok ? "#16181B" : "#5F646C",
+      resultBg: r.blocked ? "#FBF1EC" : "#FFFFFF",
+      resultBorder: r.blocked ? "#E8CDBE" : "#E4E3DD",
+      canSave: r.ok,
+      blocked: r.blocked,
+      saveLabel: this.state.saved ? "Shared with your clinic" : "Share with my clinic",
+      save: () => this.setState({ saved: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

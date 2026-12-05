@@ -1,0 +1,23 @@
+{
+ "v": 3,
+ "createdOnFiles": {"v": 1, "at": "2026-12-05T08:30:00Z"},
+ "title": "Tandem — Care Gap App (iPhone)",
+ "launch": {"view": "canvas"},
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {"x": 0, "y": 0, "w": 390, "h": 844, "title": "Provider · Panel", "is_interactive": true, "radius": 44},
+  "PatientDetail.dc.html": {"x": 470, "y": 0, "w": 390, "h": 844, "title": "Provider · Patient", "is_interactive": true, "radius": 44},
+  "PatientToday.dc.html": {"x": 940, "y": 0, "w": 390, "h": 844, "title": "Patient · Today", "is_interactive": true, "radius": 44},
+  "LogReading.dc.html": {"x": 1410, "y": 0, "w": 390, "h": 844, "title": "Patient · Log a reading", "is_interactive": true, "radius": 44},
+  "Rewards.dc.html": {"x": 1880, "y": 0, "w": 390, "h": 844, "title": "Patient · Rewards", "is_interactive": true, "radius": 44}
+ },
+ "order": ["Main.dc.html", "PatientDetail.dc.html", "PatientToday.dc.html", "LogReading.dc.html", "Rewards.dc.html"],
+ "notes": {
+  "title": {"x": 0, "y": -300, "text": "Tandem — one engine, two interfaces", "kind": "title1", "maxW": 2270},
+  "prov": {"x": 0, "y": -130, "text": "PROVIDER — the panel ranked by what is worth doing next", "size": "l", "bold": true, "color": "teal", "maxW": 860},
+  "pat": {"x": 940, "y": -130, "text": "PATIENT — the one or two things to do, and what they earn", "size": "l", "bold": true, "color": "blue", "maxW": 1330},
+  "data": {"x": 0, "y": 900, "w": 860, "text": "All figures are computed by the deterministic measure engine over 112 Synthea synthetic patients (public sample set). No real patient data. Rates: Controlling High Blood Pressure 62.5% (15 met / 8 gap / 1 unscoreable of 24), Kidney Health Evaluation 54.5% (6 met / 5 gap of 11).", "fill": "gray"},
+  "legal": {"x": 940, "y": 900, "w": 860, "text": "Patient rewards are capped at $500/patient/year, in-kind only, and must tie to an open gap in that patient's own care plan — our reading of the patient-engagement safe harbor at 42 CFR 1001.952(hh), against the Beneficiary Inducement CMP. Not legal advice.", "fill": "orange"}
+ },
+ "designSystems": []
+}

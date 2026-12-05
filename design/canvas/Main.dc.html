@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Provider panel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#0B5E57;text-decoration:none}
+a:hover{color:#073F3A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FAFAF8; color: #16181B; display: flex; flex-direction: column; overflow: hidden">
+
+  <div style="padding: 20px 20px 14px; border-bottom: 1px solid #E4E3DD; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <div style="font-size: 19px; font-weight: 700; letter-spacing: -0.3px">Tandem</div>
+      <div style="font-size: 11px; color: #5F646C; font-weight: 500">Measurement year 2026</div>
+    </div>
+    <div style="font-size: 12px; color: #5F646C; line-height: 1.4">Your panel · 100 active patients · 13 need an action</div>
+  </div>
+
+  <div style="flex-grow: 1; overflow-y: auto; padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 18px">
+
+    <div style="display: flex; flex-direction: column; gap: 9px">
+      <div style="font-size: 11px; font-weight: 600; color: #5F646C; letter-spacing: 0.5px">MEASURE PERFORMANCE</div>
+      <sc-for list="{{measures}}" as="m" hint-placeholder-count="2">
+        <div style="background: #FFFFFF; border: 1px solid #E4E3DD; border-radius: 12px; padding: 13px 14px; display: flex; flex-direction: column; gap: 9px">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
+            <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+              <div style="font-size: 13px; font-weight: 600; line-height: 1.25">{{m.title}}</div>
+              <div style="font-size: 10px; color: #5F646C; font-weight: 500">{{m.ids}}</div>
+            </div>
+            <div style="font-size: 21px; font-weight: 700; letter-spacing: -0.5px; white-space: nowrap">{{m.rate}}</div>
+          </div>
+          <div style="display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: #EDECE6">
+            <div style="background: #2E6B45; width: {{m.metPct}}"></div>
+            <div style="background: #9C3D17; width: {{m.gapPct}}"></div>
+          </div>
+          <div style="font-size: 11px; color: #44484F; line-height: 1.45">{{m.breakdown}}</div>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 9px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <div style="font-size: 11px; font-weight: 600; color: #5F646C; letter-spacing: 0.5px">WORKLIST</div>
+        <div style="font-size: 10px; color: #5F646C">ranked by urgency</div>
+      </div>
+
+      <sc-for list="{{worklist}}" as="p" hint-placeholder-count="5">
+        <a href="PatientDetail.dc.html" style="display: block; background: #FFFFFF; border: 1px solid #E4E3DD; border-left: 3px solid {{p.accent}}; border-radius: 10px; padding: 12px 13px; color: inherit">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 5px">
+            <div style="font-size: 13px; font-weight: 600; line-height: 1.2">{{p.name}}</div>
+            <div style="font-size: 10px; color: #5F646C; white-space: nowrap; font-weight: 500">{{p.age}}</div>
+          </div>
+          <div style="font-size: 11px; color: #44484F; line-height: 1.45; margin-bottom: 7px">{{p.detail}}</div>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap">
+            <span style="font-size: 10px; font-weight: 600; color: #FFFFFF; background: {{p.accent}}; padding: 2px 7px; border-radius: 20px">{{p.tag}}</span>
+            <sc-if value="{{p.second}}" hint-placeholder-val="{{true}}">
+              <span style="font-size: 10px; font-weight: 500; color: #44484F; background: #EDECE6; padding: 2px 7px; border-radius: 20px">{{p.secondLabel}}</span>
+            </sc-if>
+          </div>
+        </a>
+      </sc-for>
+    </div>
+
+    <div style="background: #FFFFFF; border: 1px dashed #D6D4CB; border-radius: 10px; padding: 12px 13px; display: flex; flex-direction: column; gap: 5px">
+      <div style="font-size: 11px; font-weight: 600; color: #44484F">1 patient can't be scored yet</div>
+      <div style="font-size: 11px; color: #5F646C; line-height: 1.45">No blood pressure on file for 2026. Shown separately — a missing reading is never counted as controlled.</div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      measures: [
+        {
+          title: "Controlling High Blood Pressure",
+          ids: "HEDIS CBP · MIPS Q236 · CMS165 · outcome",
+          rate: "62.5%",
+          metPct: "62.5%", gapPct: "33.3%",
+          breakdown: "15 controlled · 8 open gaps · 1 unscoreable · 24 in denominator"
+        },
+        {
+          title: "Kidney Health Evaluation in Diabetes",
+          ids: "HEDIS KED · MIPS Q476 · process",
+          rate: "54.5%",
+          metPct: "54.5%", gapPct: "45.5%",
+          breakdown: "6 complete · 5 open gaps · 11 in denominator"
+        }
+      ],
+      worklist: [
+        { name: "Jimmy Friesen", age: "60 M", accent: "#9C3D17", tag: "BP 143/109",
+          detail: "Last reading 143/109 on Aug 10 — stage 2 range. Also missing this year's uACR.",
+          second: true, secondLabel: "+1 more gap" },
+        { name: "Milford Stracke", age: "71 M", accent: "#9C3D17", tag: "BP 119/102",
+          detail: "Diastolic 102 on Oct 26 — stage 2 by diastolic. uACR also not ordered.",
+          second: true, secondLabel: "+1 more gap" },
+        { name: "Raymon Goodwin", age: "54 M", accent: "#9C3D17", tag: "BP 130/104",
+          detail: "Diastolic 104 on Jul 18. No repeat reading since.", second: false, secondLabel: "" },
+        { name: "Vallie Kling", age: "67 F", accent: "#9C3D17", tag: "BP 125/100",
+          detail: "Diastolic 100 on Jun 10 — at threshold, counts as uncontrolled.", second: false, secondLabel: "" },
+        { name: "Gabriel Corwin", age: "49 M", accent: "#0B5E57", tag: "uACR due",
+          detail: "eGFR drawn Nov 6, but no urine albumin-creatinine ratio this year.", second: false, secondLabel: "" },
+        { name: "Rodney Hessel", age: "77 M", accent: "#0B5E57", tag: "uACR due",
+          detail: "eGFR drawn Nov 7. The urine half of the kidney check is missing.", second: false, secondLabel: "" }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

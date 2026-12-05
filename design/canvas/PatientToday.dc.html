@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Patient home screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#0B5E57;text-decoration:none}
+a:hover{color:#073F3A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FAFAF8; color: #16181B; display: flex; flex-direction: column; overflow: hidden">
+
+  <div style="padding: 22px 20px 16px; display: flex; flex-direction: column; gap: 5px">
+    <div style="font-size: 12px; color: #5F646C; font-weight: 500">Saturday, December 5</div>
+    <div style="font-size: 23px; font-weight: 700; letter-spacing: -0.4px">Two things, Jimmy</div>
+    <div style="font-size: 12px; color: #44484F; line-height: 1.5; margin-top: 2px">Both are quick, and both help your care team keep an eye on your kidneys and your blood pressure.</div>
+  </div>
+
+  <div style="flex-grow: 1; overflow-y: auto; padding: 0 20px 20px; display: flex; flex-direction: column; gap: 12px">
+
+    <sc-for list="{{tasks}}" as="t" hint-placeholder-count="2">
+      <div style="background: #FFFFFF; border: 1px solid #E4E3DD; border-radius: 14px; padding: 15px 16px; display: flex; flex-direction: column; gap: 11px">
+        <div style="display: flex; gap: 11px; align-items: flex-start">
+          <div style="width: 34px; height: 34px; border-radius: 9px; background: {{t.tint}}; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+            <div style="font-size: 14px; font-weight: 700; color: {{t.accent}}">{{t.step}}</div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+            <div style="font-size: 14px; font-weight: 600; line-height: 1.3">{{t.title}}</div>
+            <div style="font-size: 12px; color: #44484F; line-height: 1.5">{{t.body}}</div>
+          </div>
+        </div>
+
+        <sc-if value="{{t.hasReward}}" hint-placeholder-val="{{true}}">
+          <div style="background: #F2F6F4; border: 1px solid #D4E3DC; border-radius: 9px; padding: 9px 11px; display: flex; flex-direction: column; gap: 3px">
+            <div style="font-size: 11px; font-weight: 600; color: #0B4F48">{{t.rewardTitle}}</div>
+            <div style="font-size: 11px; color: #3C5B54; line-height: 1.45">{{t.rewardBody}}</div>
+          </div>
+        </sc-if>
+
+        <a href="{{t.href}}" style="display: block; text-align: center; font-size: 13px; font-weight: 600; color: #FFFFFF; background: #0B5E57; border-radius: 9px; padding: 13px 14px; min-height: 44px; box-sizing: border-box">{{t.cta}}</a>
+      </div>
+    </sc-for>
+
+    <div style="background: #FFFFFF; border: 1px solid #E4E3DD; border-radius: 14px; padding: 15px 16px; display: flex; flex-direction: column; gap: 11px">
+      <div style="font-size: 12px; font-weight: 600; color: #5F646C; letter-spacing: 0.3px">THIS YEAR</div>
+      <div style="display: flex; gap: 18px">
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <div style="font-size: 22px; font-weight: 700; letter-spacing: -0.5px">5</div>
+          <div style="font-size: 11px; color: #5F646C; line-height: 1.35">readings<br>shared</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <div style="font-size: 22px; font-weight: 700; letter-spacing: -0.5px; color: #2E6B45">11</div>
+          <div style="font-size: 11px; color: #5F646C; line-height: 1.35">points<br>lower</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <div style="font-size: 22px; font-weight: 700; letter-spacing: -0.5px">$70</div>
+          <div style="font-size: 11px; color: #5F646C; line-height: 1.35">support<br>earned</div>
+        </div>
+      </div>
+      <div style="font-size: 11px; color: #44484F; line-height: 1.5">Your top number went from 154 to 143 since last November. Still above the 140 goal, so keep going.</div>
+      <a href="Rewards.dc.html" style="font-size: 12px; font-weight: 600">See your rewards &#8250;</a>
+    </div>
+
+    <div style="font-size: 10px; color: #5F646C; line-height: 1.5; padding: 0 2px">Tandem does not change your medicines or give medical advice. Your care team makes those decisions.</div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      tasks: [
+        {
+          step: "1",
+          tint: "#F2F6F4", accent: "#0B5E57",
+          title: "Take your blood pressure at home",
+          body: "Sit still for five minutes first, then take it. Share the number here and your care team sees it right away.",
+          hasReward: true,
+          rewardTitle: "A free blood pressure cuff is on the way",
+          rewardBody: "Yours to keep. Sent because home readings are part of your care plan.",
+          cta: "Log a reading",
+          href: "LogReading.dc.html"
+        },
+        {
+          step: "2",
+          tint: "#F2F6F4", accent: "#0B5E57",
+          title: "A urine test for your kidneys",
+          body: "You had the blood half in August. This is the urine half. It takes a minute and can be done at your next visit.",
+          hasReward: true,
+          rewardTitle: "Home collection kit, postage paid",
+          rewardBody: "If getting to the lab is hard, we will mail a kit instead.",
+          cta: "Book it with my clinic",
+          href: "Rewards.dc.html"
+        }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
