@@ -8,28 +8,22 @@ import SwiftUI
 /// Wellness. Keeping them in separate apps makes that boundary structural
 /// rather than a matter of which tab is selected.
 ///
-/// The provider views remain in the target and open with `-provider`, as a
-/// fallback if the web app is not to hand during a demo.
+/// There is no provider screen left in this target: the iOS provider views were
+/// removed when the clinician panel moved to the web, so `-provider` no longer
+/// does anything. Run `tandem serve` for that side.
 struct RootView: View {
     let payload: Payload
     @State private var store = AccountStore()
 
-    private var providerFallback: Bool {
-        ProcessInfo.processInfo.arguments.contains("-provider")
-            || ProcessInfo.processInfo.arguments.contains("-detail")
-    }
-
     var body: some View {
         Group {
-            if providerFallback {
-                ProviderPanelView(payload: payload)
-            } else if store.isSignedIn {
+            if store.isSignedIn {
                 PatientTabsView(payload: payload, store: store)
             } else {
                 WelcomeView(store: store, payload: payload)
             }
         }
-        .background((providerFallback ? Theme.ground : CoachTokens.canvas).ignoresSafeArea())
+        .background(CoachTokens.canvas.ignoresSafeArea())
     }
 }
 
