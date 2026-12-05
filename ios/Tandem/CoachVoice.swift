@@ -32,6 +32,7 @@ final class CoachVoice: NSObject {
 
     private let synthesiser = AVSpeechSynthesizer()
     private var player: AVAudioPlayer?
+    private var speechTask: Task<Void, Never>?
     private let baseURL = URL(string: "http://127.0.0.1:8765")!
 
     override init() {
@@ -44,10 +45,12 @@ final class CoachVoice: NSObject {
         let text = line.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         stop()
-        Task { await speakRemote(text) }
+        speechTask = Task { await speakRemote(text) }
     }
 
     func stop() {
+        speechTask?.cancel()
+        speechTask = nil
         player?.stop()
         player = nil
         if synthesiser.isSpeaking { synthesiser.stopSpeaking(at: .immediate) }
@@ -67,6 +70,7 @@ final class CoachVoice: NSObject {
 
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
+            guard !Task.isCancelled else { return }
             guard let http = response as? HTTPURLResponse else {
                 throw URLError(.badServerResponse)
             }
@@ -79,6 +83,7 @@ final class CoachVoice: NSObject {
             lastSource = .elevenLabs
             note = nil
         } catch {
+            guard !Task.isCancelled else { return }
             let reason: String
             if case VoiceError.unavailable(let detail) = error {
                 reason = detail
