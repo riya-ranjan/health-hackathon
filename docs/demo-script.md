@@ -18,43 +18,56 @@ already booted; don't build on stage.
 > table, because finding which patient needs which test means someone combing an EHR by
 > hand.
 
-## 0:20 – 1:10 · The provider side *(swipe back to the panel)*
+## 0:20 – 1:05 · The provider side *(swipe back to the panel)*
 
-> This is a 100-patient panel. Blood pressure control is at 62.5%. Kidney evaluation in
-> diabetes is at 54.5%.
+> A 100-patient panel, five measures, **45 open gaps**. Blood pressure control 62.5%.
+> Kidney evaluation 54.5%.
 >
-> Here's what's interesting. *(point at KED)* **Every single one of those five kidney
-> gaps is the same shape: the blood test was done, the urine test was missed.** That's
-> the real-world failure mode — eGFR rides along inside a routine metabolic panel, but
-> uACR has to be ordered on purpose. NCQA says fewer than half of diabetics get both.
-> Nobody told the engine to look for that pattern. It fell out of the data.
+> Here's what's interesting. *(point at KED)* **Every one of those five kidney gaps is
+> the same shape: the blood test was done, the urine test was missed.** That's the
+> real-world failure mode — eGFR rides along in a routine metabolic panel, but uACR has
+> to be ordered on purpose. NCQA says fewer than half of diabetics get both. Nobody told
+> the engine to look for that. It fell out of the data.
 
 *(tap Jimmy Friesen)*
 
-> Sixty-year-old man. BP 143 over 109, rising for two years. He has stage 3 kidney
-> disease — and he's one of the five whose kidney monitoring is half-finished.
->
-> Tandem gives the clinician a **draft order**, names the measure it satisfies, and
-> requires sign-off. It recommends. It never decides.
+> Sixty-year-old man. BP 143/109, HbA1c 11.1%, stage 3 kidney disease — and he's one of
+> the five whose kidney monitoring is half-finished.
 
-## 1:10 – 1:50 · The part that makes it defensible
+## 1:05 – 1:50 · The agentic layer *(scroll to the plan)*
 
-> Two things we want you to notice.
+> This is the part we'd point at. **Every recommendation here is built from this
+> patient's own record, and none of it is a model guessing.**
 >
-> **First: no language model computed anything on this screen.** Whether he's in the
-> denominator, whether the numerator is met, what it's worth — all of that is exactly
-> specified by CMS and NCQA, so it's arithmetic over a cited JSON spec. A spec without a
-> source URL *fails to load.* The model does four narrow jobs only: rank his gaps,
-> phrase the patient language, draft the order text, parse a typed-in reading. All
-> constrained rewriting tasks — which is why **this runs on a 3-billion-parameter
-> on-device model.** The hard part was never the model's job.
+> Medicare's new ACCESS model pays for reaching target **or** improving from where the
+> patient started. So each gap carries which of those two routes is actually reachable —
+> four points from goal is a different conversation from thirty-five.
 >
-> **Second** *(point at the "1 can't verify")* — **a gap we can't verify is never
-> reported as closed.** That's not politeness. FDA's January 2026 CDS guidance,
-> Criterion 4(d), *requires* surfacing missing input data to stay outside device
-> regulation.
+> Then: what happens next. A lab order, a virtual visit, a cuff shipment, a message.
+> **Every outward step is blocked on sign-off.** Nothing sends itself.
+>
+> And it's personalised from coded facts. *(point)* A patient with a transportation
+> barrier gets a **mail-in urine kit instead of a lab slip.** Someone whose readings
+> already arrive from a device doesn't get shipped another cuff. Someone allergic to
+> lisinopril — and two patients here are — gets a plan that **declines to draft an ACE
+> inhibitor and says so.** Desk job surfaces the plan's fitness benefit.
+>
+> **If there's no statin on the record, we draft no prescription at all.** Renewals,
+> yes. Starting therapy is the clinician's decision, and the software shouldn't have an
+> opinion.
 
-## 1:50 – 2:25 · The patient side, and why it's deliberately dumber *(switch to Patient)*
+## 1:50 – 2:10 · Why none of this is a model talking
+
+> No language model computed anything you've seen. Denominator, numerator, exclusions,
+> the route, the dollar value — all specified by CMS and NCQA, so it's arithmetic over a
+> cited JSON spec. **A spec without a source URL fails to load.** The model does four
+> narrow jobs: rank, phrase, draft order text, parse a typed reading. Constrained
+> rewriting — which is why **this runs on a 3B on-device model.**
+>
+> *(point at "can't verify")* **A gap we can't verify is never reported as closed.**
+> FDA's January 2026 guidance, Criterion 4(d), *requires* surfacing missing data.
+
+## 2:10 – 2:35 · The patient side, deliberately dumber *(switch to Patient)*
 
 > Same person, his phone. Two things to do. Plain language.
 >
@@ -67,12 +80,15 @@ already booted; don't build on stage.
 
 *(tap Support)*
 
-> He's earned $70 of a $500 annual cap. **In kind — a cuff and a collection kit, not
-> cash.** Paying patients a cut of incentive money is a Beneficiary Inducement problem,
-> so this follows the 42 CFR safe harbor: capped, tied to the care plan, never
-> conditioned on which doctor he picks. The cap is on screen, not buried in a policy doc.
+> In-kind support against a $500 cap — a cuff and a collection kit, **not cash.** Paying
+> patients a cut of incentive money is a Beneficiary Inducement problem, and cash is the
+> one thing no safe harbor protects.
+>
+> So he gets money back the lawful way: **his cost-sharing is waived.** ACCESS offers
+> that under a different safe harbor with **no dollar cap at all.** Better for the
+> patient than the thing we'd have built if we hadn't read the rule.
 
-## 2:25 – 2:50 · What it's worth, honestly
+## 2:35 – 2:50 · What it's worth, honestly
 
 *(swipe back to the panel, scroll to Open gap value)*
 
@@ -85,8 +101,10 @@ already booted; don't build on stage.
 
 ## 2:50 – 3:00 · Close
 
-> Synthetic data throughout. Two measures shipped, not six — Synthea's HbA1c tops out at
-> 7.6%, so we documented that instead of faking a gap. Sixty tests.
+> Synthetic data throughout. One caveat we put **in the app**: Synthea can't generate
+> poor glycemic control — a bug in its own source — so we synthesised the HbA1c
+> distribution, seeded and reproducible, and the app shows that notice. A faked number
+> that reads as real is worse than no number. Sixty-eight tests.
 >
 > The measures are public. The money is public. What was missing was the thing that
 > turns one into the other.

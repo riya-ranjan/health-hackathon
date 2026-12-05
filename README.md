@@ -51,23 +51,60 @@ Every measure is a **JSON spec carrying its official IDs, rules, value sets and 
 `source` URL. A spec with no source fails to load.** To change clinical content you edit
 the spec, not Python.
 
-## What it found in the data
+## What it computes
 
 112 synthetic Synthea patients, 100 living, current through Nov 2026.
+**45 open care gaps across five measures.**
 
-| Measure | Rate | Denominator |
-|---|---|---|
-| Controlling High Blood Pressure (CBP) | **62.5%** | 15 met · 8 open · 1 unscoreable · 4 excluded |
-| Kidney Health Evaluation in Diabetes (KED) | **54.5%** | 6 met · 5 open · 4 excluded |
+| Measure | Program | Rate | Denominator |
+|---|---|---|---|
+| Controlling High Blood Pressure | HEDIS CBP · MIPS Q236 · CMS165 | **62.5%** | 24 |
+| HbA1c Poor Control (>9%) | HEDIS HBD · MIPS Q001 · CMS122 | **66.7%** | 12 |
+| Kidney Health Evaluation | HEDIS KED · MIPS Q476 | **54.5%** | 11 |
+| LDL-C Reduction or Control | CMS ACCESS | **20.0%** | 30 |
+| Weight Reduction or Control | CMS ACCESS | **63.6%** | 44 |
 
 **All five KED gaps are the same shape: eGFR done, uACR missing.** That is the real
 clinical failure mode — eGFR rides along inside a metabolic panel, while uACR has to be
 ordered deliberately. NCQA reports fewer than half of people with diabetes get both.
 The engine finds it without being told to look.
 
-The demo patient, Jimmy Friesen (60M), is the case worth talking about: BP 143/109, a
-rising two-year trend, CKD stage 3 — and his kidney monitoring is the half that's
-incomplete.
+The demo patient, Jimmy Friesen (60M), is the case worth talking about: BP 143/109 on a
+rising two-year trend, HbA1c 11.1%, CKD stage 3 — and his kidney monitoring is the half
+that is incomplete.
+
+## The agentic layer
+
+The model does four narrow language jobs. Everything below is arithmetic over cited
+spec parameters, which is what makes it safe to automate.
+
+**1. Which route to success is reachable.** CMS ACCESS pays for *control* **or** a
+*minimum improvement from the patient's own baseline*. That second column changes the
+work: someone 4 mmHg from target should be pushed to target, while someone 35 mmHg away
+has a realistic −15 mmHg route and an unrealistic one. The engine computes which, per
+patient, per measure. CMS is explicit that scoring against each patient's starting point
+"reduces incentives to avoid beneficiaries who are far from control targets."
+
+**2. What should actually happen next.** An accepted recommendation becomes a typed
+sequence of steps — lab order, virtual visit, device shipment, prescription renewal,
+patient message — each with a status. **Every outward step starts blocked on clinician
+sign-off.** Nothing is ever shown as sent.
+
+**3. Which procedure suits *this* person.** The plan is built from the patient's own
+coded record, never inferred:
+
+| Signal in the record | What changes |
+|---|---|
+| Transportation barrier (SNOMED 713458007) | uACR becomes a mail-in kit, not a lab slip |
+| Connected device readings present | no cuff is shipped |
+| Statin already prescribed | a renewal may be drafted |
+| No statin on record | **no prescription is drafted at all** — starting therapy is the clinician's call |
+| Allergy to lisinopril (ACE inhibitor) | plan declines to draft that class and says why |
+| Desk-based work | plan's fitness benefit is surfaced |
+| Current tobacco use | cessation benefit is surfaced |
+| Social isolation | follow-up call replaces a portal message |
+
+27 of 28 patients with an open plan get at least one of these adaptations.
 
 ## Three things a judge will probe
 
@@ -92,6 +129,13 @@ safe harbor: a $500/patient/year cap, in-kind preferred (cuff, test strips, tran
 tied to the care plan, never conditioned on choosing a provider. The cap is visible in
 the demo, not buried.
 
+**We do not pay patients cash**, because cash is the one form of remuneration no safe
+harbor protects — (hh) excludes cash equivalents outright. Patients get money back the
+lawful way instead: **waived cost-sharing**, which CMS ACCESS expressly offers under
+42 CFR 1001.952(ii)(2) and which carries *no* dollar cap. We leave its dollar value at
+$0 with a stated reason, because the per-service amounts are unverified and a real
+mechanism does not make an invented number real.
+
 **3. "What is a closed gap actually worth?"**
 A **range across published payer schedules, never a blended rate** — this panel's 13
 open gaps are worth $73–$2,350 depending on payer. The spread is real: CBP pays $6/gap
@@ -107,8 +151,17 @@ Detail: [`docs/research/program-economics.md`](docs/research/program-economics.m
   and shown separately; whether a payer accepts them is a config flag in the spec, not an
   assumption baked into the engine.
 - **Value-set code lists are representative, not the official NCQA/CMS releases.**
-- Two measures are implemented, not six. Synthea's HbA1c tops out at 7.64%, so a >9%
-  poor-control measure would have an empty numerator — documented rather than faked.
+- **Synthea cannot produce poor glycemic control.** Its `LifecycleModule` subtracts drug
+  effects from an estimated HbA1c with no floor, so 817 readings topped out at 7.64% with
+  a minimum of 2.80% — physiologically impossible. `scripts/adjust_hba1c.py` replaces
+  them with a plausible distribution, seeded and reproducible, and writes
+  `data/panel/adjustments.json`. **The app displays that record**: a manipulated number
+  that reads as organic is worse than no number.
+- ACCESS publishes no value sets and no measure IDs, and says denominator exclusions
+  "will be specified in a future guidance document." Our LDL and Weight value sets are
+  therefore our construction.
+- No HealthKit / Apple Watch integration. Apple's docs are a client-rendered SPA, so
+  every identifier we would need is unverified; we did not ship code we could not test.
 - The safe-harbor reading is ours, from secondary summaries. Not legal advice.
 
 ## Layout
@@ -116,10 +169,10 @@ Detail: [`docs/research/program-economics.md`](docs/research/program-economics.m
 ```
 tandem/measures/     engine + JSON specs (the clinical content)
 tandem/fhir/         FHIR R4 -> PatientFacts
-tandem/agent/        the four narrow model tasks, each with a deterministic fallback
+tandem/agent/        the four narrow model tasks + the fulfillment planner
 tandem/econ/         payer schedules + the reward guardrail
 ios/                 SwiftUI app (project.yml is the source; .xcodeproj is generated)
 docs/research/       sourced research behind every figure
 ```
 
-60 tests: `.venv/bin/pytest -q`
+68 tests: `.venv/bin/pytest -q`
