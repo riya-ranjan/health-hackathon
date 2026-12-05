@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tandem — Provider</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ground:#F4F1E8; --card:#FBF9F3; --ink:#1C1A15; --muted:#6B6559;
+    --hairline:#DDD7C8; --persimmon:#B5451F; --green:#3D6B4A; --slate:#4A5568;
+    --serif:"Newsreader",Georgia,serif; --sans:"Inter Tight",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);
+       font-size:14px;-webkit-font-smoothing:antialiased}
+  h1,h2,h3,.num{font-family:var(--serif)}
+  a{color:inherit}
+
+  header{border-bottom:1px solid var(--hairline);padding:22px 32px 18px;
+         display:flex;align-items:baseline;gap:20px;flex-wrap:wrap}
+  h1{font-size:28px;font-weight:600;margin:0;letter-spacing:-.4px}
+  .sub{color:var(--muted);font-size:13px}
+  .spacer{flex:1}
+  .intended{color:var(--muted);font-size:12px;border:1px solid var(--hairline);
+            padding:5px 11px;border-radius:999px;background:var(--card)}
+
+  .measures{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));
+            gap:12px;padding:20px 32px 6px}
+  .mcard{background:var(--card);border:1px solid var(--hairline);border-radius:12px;padding:14px 15px}
+  .mtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .mtitle{font-family:var(--serif);font-size:15px;font-weight:500;line-height:1.25}
+  .mrate{font-family:var(--serif);font-size:23px;font-weight:600;white-space:nowrap}
+  .mids{color:var(--muted);font-size:10.5px;margin-top:3px;letter-spacing:.2px}
+  .bar{display:flex;height:7px;border-radius:999px;overflow:hidden;background:var(--hairline);margin:10px 0 8px}
+  .mbreak{color:var(--muted);font-size:11px}
+
+  .cols{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:0;
+        align-items:start;padding:14px 32px 40px}
+  .lbl{font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;
+       color:var(--muted);margin:14px 0 9px}
+  .worklist{display:flex;flex-direction:column;gap:9px;max-height:calc(100vh - 300px);
+            overflow-y:auto;padding-right:18px}
+  .row{display:flex;gap:0;background:var(--card);border:1px solid var(--hairline);
+       border-radius:10px;overflow:hidden;cursor:pointer;text-align:left;
+       font:inherit;color:inherit;padding:0;width:100%}
+  .row:hover{border-color:var(--muted)}
+  .row[aria-current="true"]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+  .accent{width:3px;flex:none}
+  .rbody{padding:12px 14px;flex:1;min-width:0}
+  .rtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .rname{font-family:var(--serif);font-size:15.5px;font-weight:500}
+  .rage{color:var(--muted);font-size:11px;white-space:nowrap}
+  .rwhy{color:var(--muted);font-size:12px;line-height:1.45;margin:5px 0 7px}
+  .chips{display:flex;gap:5px;flex-wrap:wrap}
+  .chip{font-size:10px;font-weight:600;padding:2.5px 8px;border-radius:999px;
+        background:var(--hairline);color:var(--muted)}
+  .chip.on{color:var(--card)}
+
+  .detail{border-left:1px solid var(--hairline);padding-left:28px;min-width:0}
+  .panel{background:var(--card);border:1px solid var(--hairline);border-radius:12px;
+         padding:16px;margin-bottom:12px}
+  .dash{border-style:dashed}
+  .kv{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:3px 0}
+  .kv dt{color:var(--muted);font-size:12.5px}
+  .kv dd{margin:0;font-family:var(--serif);font-size:14px;text-align:right}
+  .big{font-family:var(--serif);font-size:27px;font-weight:600}
+  .status{font-size:10.5px;font-weight:600;padding:3px 9px;border-radius:999px;color:var(--card)}
+  hr{border:0;border-top:1px solid var(--hairline);margin:11px 0}
+  .reason{color:var(--muted);font-size:12.5px;line-height:1.5}
+
+  .step{display:flex;gap:11px;align-items:flex-start;padding:7px 0}
+  .step + .step{border-top:1px solid var(--hairline)}
+  .dot{width:8px;height:8px;border-radius:999px;margin-top:6px;flex:none;background:var(--muted)}
+  .dot.ok{background:var(--green)}
+  .slabel{font-family:var(--serif);font-size:14.5px;font-weight:500}
+  .sdetail{color:var(--muted);font-size:11.5px;line-height:1.45;margin-top:2px}
+  .sstat{font-size:10px;font-weight:600;white-space:nowrap;margin-left:auto;padding-left:10px}
+  .needs{color:var(--persimmon)} .ready{color:var(--green)}
+  button.act{font:inherit;font-weight:600;font-size:14px;min-height:46px;padding:0 20px;
+             border:2px solid var(--ink);border-radius:9px;background:var(--ink);
+             color:var(--card);cursor:pointer;margin-top:10px}
+  button.act:hover{opacity:.88}
+  button.act[disabled]{opacity:.42;cursor:default}
+  .note{color:var(--muted);font-size:11.5px;line-height:1.5;margin-top:7px}
+  .empty{color:var(--muted);padding:40px 0}
+  footer{border-top:1px solid var(--hairline);padding:18px 32px 40px;color:var(--muted);font-size:12px}
+  @media (max-width:900px){.cols{grid-template-columns:1fr}
+    .detail{border-left:0;padding-left:0;border-top:1px solid var(--hairline);padding-top:18px;margin-top:18px}
+    .worklist{max-height:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tandem</h1>
+  <div class="sub" id="panelStat">loading…</div>
+  <div class="spacer"></div>
+  <div class="intended">Panel management · not for time-critical decisions</div>
+  <div class="sub" id="my"></div>
+</header>
+
+<section class="measures" id="measures"></section>
+
+<div class="cols">
+  <div>
+    <div class="lbl">Worklist · ranked</div>
+    <div class="worklist" id="worklist"></div>
+  </div>
+  <div class="detail" id="detail"><div class="empty">Select a patient.</div></div>
+</div>
+
+<footer id="footer"></footer>
+
+<script>
+const TINT = {gap:"var(--persimmon)", met:"var(--green)", unverifiable:"var(--slate)"};
+const WORD = {gap:"Open gap", met:"Met", unverifiable:"Can't verify",
+              excluded:"Excluded", not_eligible:"Not eligible"};
+const SYM  = {lab_order:"Lab", virtual_visit:"Visit", rx_renewal:"Rx",
+              device_ship:"Device", patient_message:"Message"};
+
+let DATA = null, selected = null;
+const approved = new Set();           // step ids the clinician has released
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const money = n => "$" + Math.round(n).toLocaleString("en-US");
+
+fetch("payload.json").then(r => r.json()).then(d => { DATA = d; render(); })
+  .catch(e => {
+    document.getElementById("panelStat").textContent =
+      "Could not load payload.json — serve this directory over http (see demo.sh).";
+    console.error(e);
+  });
+
+function render() {
+  document.getElementById("my").textContent = "MY " + DATA.measurement_year;
+  const openGaps = Object.values(DATA.economics.gaps_by_measure).reduce((a,b)=>a+b,0);
+  document.getElementById("panelStat").textContent =
+    `${DATA.data_source.patients_alive} patients · ${openGaps} open gaps · ${DATA.worklist.length} need an action`;
+
+  // measure cards, outcome measures first
+  const ms = Object.values(DATA.measures).sort((a,b) =>
+    (b.high_priority - a.high_priority) || a.id.localeCompare(b.id));
+  document.getElementById("measures").innerHTML = ms.map(m => {
+    const p = DATA.performance[m.id]; if (!p) return "";
+    const den = p.denominator || 1;
+    const w = n => (100 * n / den).toFixed(1) + "%";
+    return `<div class="mcard">
+      <div class="mtop">
+        <div><div class="mtitle">${esc(m.title)}</div>
+             <div class="mids">${esc(programs(m.programs))}</div></div>
+        <div class="mrate">${p.rate.toFixed(1)}%</div>
+      </div>
+      <div class="bar">
+        <div style="width:${w(p.met)};background:var(--green)"></div>
+        <div style="width:${w(p.gap)};background:var(--persimmon)"></div>
+        <div style="width:${w(p.unverifiable)};background:var(--slate)"></div>
+      </div>
+      <div class="mbreak">${p.met} met · ${p.gap} open${
+        p.unverifiable ? " · " + p.unverifiable + " can't verify" : ""} · ${p.denominator} in denominator</div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("worklist").innerHTML = DATA.worklist.map((w,i) => `
+    <button class="row" data-i="${i}" aria-current="${i===0}">
+      <div class="accent" style="background:${TINT[w.top_status]||"var(--muted)"}"></div>
+      <div class="rbody">
+        <div class="rtop"><div class="rname">${esc(w.name)}</div>
+          <div class="rage">${w.age} ${w.sex === "male" ? "M" : w.sex === "female" ? "F" : "·"}</div></div>
+        <div class="rwhy">${esc(w.reason)}</div>
+        <div class="chips">
+          <span class="chip on" style="background:${TINT[w.top_status]||"var(--muted)"}">${esc(w.value || "Action due")}</span>
+          ${w.route_label ? `<span class="chip">${esc(w.route_label)}</span>` : ""}
+          ${w.open_count > 1 ? `<span class="chip">+${w.open_count-1} more</span>` : ""}
+        </div>
+      </div>
+    </button>`).join("");
+
+  document.querySelectorAll(".row").forEach(el =>
+    el.addEventListener("click", () => select(+el.dataset.i)));
+
+  const adj = DATA.data_source.adjustments;
+  document.getElementById("footer").innerHTML = `
+    <div>${esc(DATA.data_source.note)} Statuses computed by rule, not by a model.
+    Language model: ${esc(DATA.model_backend)}. Built ${esc(DATA.generated)}.</div>
+    ${adj && adj.adjusted ? `<div style="margin-top:8px;color:var(--persimmon)">
+      Synthetic data notice — ${esc(adj.what)} ${esc(adj.why)}
+      Reproducible with seed ${adj.seed}; ${adj.patients_adjusted} patients adjusted.</div>` : ""}`;
+
+  if (DATA.worklist.length) select(0);
+}
+
+const programs = p => [p.hedis && "HEDIS " + p.hedis, p.mips && "MIPS " + p.mips,
+                       p.ecqm, p.access && "CMS ACCESS " + p.access].filter(Boolean).join(" · ");
+
+function select(i) {
+  selected = i;
+  document.querySelectorAll(".row").forEach(el =>
+    el.setAttribute("aria-current", +el.dataset.i === i));
+  const w = DATA.worklist[i], p = DATA.patients[w.patient_id];
+  if (!p) return;
+
+  const statuses = p.measures.filter(m => m.status !== "not_eligible").map(m => {
+    const spec = DATA.measures[m.measure_id] || {};
+    const tint = TINT[m.status] || "var(--muted)";
+    const route = m.detail && m.detail.route_reason;
+    return `<div class="panel">
+      <div class="mtop"><div class="mtitle">${esc(spec.short_title || m.measure_id)}</div>
+        <span class="status" style="background:${tint}">${WORD[m.status] || m.status}</span></div>
+      ${m.value ? `<div style="margin:9px 0 4px"><span class="big" style="color:${tint}">${esc(m.value)}</span>
+        <span style="color:var(--muted);font-size:12px;margin-left:8px">${esc(m.observed_on||"")}</span></div>` : ""}
+      <div class="reason">${esc(m.reason)}</div>
+      ${route ? `<div class="note"><strong>Route:</strong> ${esc(route)}</div>` : ""}
+      <hr>
+      <dl style="margin:0">
+        <div class="kv"><dt>Measure</dt><dd>${esc(programs(spec.programs||{}))}</dd></div>
+        <div class="kv"><dt>Type</dt><dd>${spec.measure_type === "process" ? "Process measure" : "Outcome measure"}</dd></div>
+      </dl></div>`;
+  }).join("");
+
+  const plans = p.actions.filter(a => a.fulfillment).map(a => {
+    const f = a.fulfillment;
+    const steps = f.steps.map(s => {
+      const id = `${p.id}|${a.measure}|${s.kind}|${s.label}`;
+      const ok = approved.has(id) || s.status !== "awaiting_clinician";
+      return `<div class="step"><div class="dot ${ok?"ok":""}"></div>
+        <div style="flex:1;min-width:0"><div class="slabel">${esc(SYM[s.kind]||"")} · ${esc(s.label)}</div>
+        <div class="sdetail">${esc(s.detail)}</div></div>
+        <div class="sstat ${ok?"ready":"needs"}">${ok ? (approved.has(id)?"Approved":"Ready") : "Needs sign-off"}</div></div>`;
+    }).join("");
+    const pending = f.steps.filter(s => s.status === "awaiting_clinician" &&
+      !approved.has(`${p.id}|${a.measure}|${s.kind}|${s.label}`)).length;
+    return `<div class="panel">
+      <div class="lbl" style="margin:0 0 8px">Plan · ${esc(a.measure)}</div>
+      <div style="font-family:var(--serif);font-size:15px;margin-bottom:10px">${esc(a.provider_action||"")}</div>
+      ${steps}
+      ${f.notes.filter(n => !n.startsWith("Nothing is transmitted")).map(n =>
+        `<div class="note">${esc(n)}</div>`).join("")}
+      <button class="act" data-approve="${esc(a.measure)}" ${pending ? "" : "disabled"}>
+        ${pending ? `Approve ${pending} step${pending>1?"s":""}` : "Approved"}</button>
+      <div class="note">Nothing is transmitted until a clinician approves. Approval is per step.</div>
+    </div>`;
+  }).join("");
+
+  const ctx = p.context && p.context.reasons || [];
+  const sys = (p.trends.systolic||[]).slice(-6);
+
+  document.getElementById("detail").innerHTML = `
+    <h2 style="font-size:24px;font-weight:600;margin:0 0 2px">${esc(p.name)}</h2>
+    <div class="sub" style="margin-bottom:6px">${p.age} · ${esc(p.sex)}</div>
+    ${ctx.length ? `<div class="panel dash"><div class="lbl" style="margin:0 0 6px">Plan adapted for</div>
+      ${ctx.map(r => `<div class="reason">· ${esc(r)}</div>`).join("")}</div>` : ""}
+    <div class="lbl">Measure status</div>${statuses}
+    ${sys.length > 1 ? `<div class="lbl">Blood pressure on file</div><div class="panel">
+      ${sys.map(pt => { const d = (p.trends.diastolic||[]).find(x => x.date === pt.date);
+        const high = pt.value >= 140 || (d && d.value >= 90);
+        return `<div class="kv"><dt>${esc(pt.date)}</dt>
+          <dd style="color:${high?"var(--persimmon)":"var(--ink)"}">${Math.round(pt.value)}/${d?Math.round(d.value):"–"}</dd></div>`;
+      }).join("")}
+      <div class="note">Recorded values. Threshold 140/90.</div></div>` : ""}
+    ${plans}`;
+
+  document.querySelectorAll("[data-approve]").forEach(btn =>
+    btn.addEventListener("click", () => {
+      const a = p.actions.find(x => x.measure === btn.dataset.approve);
+      a.fulfillment.steps.forEach(s => approved.add(`${p.id}|${a.measure}|${s.kind}|${s.label}`));
+      select(selected);
+    }));
+}
+</script>
+</body>
+</html>
