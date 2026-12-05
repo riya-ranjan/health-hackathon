@@ -26,7 +26,8 @@ struct ProviderPatientView: View {
             .padding(.bottom, 32)
         }
         .background(Theme.ground)
-        .navigationTitle(patient.name)
+        // The serif header carries the name; repeating it in the bar is noise.
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
     }
 

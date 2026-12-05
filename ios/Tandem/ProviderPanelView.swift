@@ -4,9 +4,10 @@ import SwiftUI
 /// open gap is most worth closing next.
 struct ProviderPanelView: View {
     let payload: Payload
+    @State private var path = NavigationPath()
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     header
@@ -24,6 +25,14 @@ struct ProviderPanelView: View {
             .navigationDestination(for: WorklistItem.self) { item in
                 if let patient = payload.patients[item.patientId] {
                     ProviderPatientView(patient: patient, item: item, payload: payload)
+                }
+            }
+            .onAppear {
+                // `-detail` opens straight to the top-ranked patient, so the demo
+                // can start on the case worth talking about.
+                if ProcessInfo.processInfo.arguments.contains("-detail"),
+                   path.isEmpty, let first = payload.worklist.first {
+                    path.append(first)
                 }
             }
         }
