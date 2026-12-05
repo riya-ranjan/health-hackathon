@@ -74,6 +74,10 @@ class OpenAIModelBackend:
 
     @classmethod
     def from_env(cls) -> OpenAIModelBackend | None:
+        # .env is where a key belongs; without this a configured key reads as
+        # absent and the agent silently drops to the mock.
+        from ..web.voice import load_env_file
+        load_env_file()
         key = os.environ.get("OPENAI_API_KEY", "").strip()
         return cls(key) if key else None
 

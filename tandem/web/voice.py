@@ -30,7 +30,7 @@ STT_ENDPOINT = "https://api.elevenlabs.io/v1/speech-to-text"
 _ENV_FILE = pathlib.Path(__file__).resolve().parents[2] / ".env"
 
 
-def _load_env_file() -> None:
+def load_env_file() -> None:
     """Read .env into the environment without overwriting what is already set.
 
     Kept deliberately small: no dependency, no export syntax, no interpolation.
@@ -55,12 +55,12 @@ FALLBACK_MODEL = "eleven_turbo_v2_5"
 
 
 def default_voice() -> str:
-    _load_env_file()
+    load_env_file()
     return os.environ.get("ELEVENLABS_VOICE_ID", FALLBACK_VOICE)
 
 
 def default_model() -> str:
-    _load_env_file()
+    load_env_file()
     return os.environ.get("ELEVENLABS_MODEL_ID", FALLBACK_MODEL)
 
 # A spoken line is short by construction. This is a guard against a bug or a
@@ -73,7 +73,7 @@ class VoiceUnavailable(Exception):
 
 
 def api_key() -> str | None:
-    _load_env_file()
+    load_env_file()
     key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
     return key or None
 
