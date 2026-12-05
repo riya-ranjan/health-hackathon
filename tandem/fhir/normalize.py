@@ -61,6 +61,7 @@ class PatientFacts:
     procedures: list[dict] = field(default_factory=list)   # {code, system, display, date}
     medications: list[dict] = field(default_factory=list)  # {code, display, date, status}
     encounters: list[dict] = field(default_factory=list)   # {date, class, type}
+    allergies: list[dict] = field(default_factory=list)    # {code, display, category, criticality}
 
     # ---- helpers used by measure specs (no clinical judgement, just selection) ----
 
@@ -198,6 +199,16 @@ def normalize_bundle(bundle: dict) -> PatientFacts | None:
             if code and when:
                 pending.append(("medications", {"code": code, "display": display,
                                                 "date": when, "status": r.get("status", "")}))
+        elif t == "AllergyIntolerance":
+            # Carried so a recommendation can avoid a drug class the patient
+            # reacts to. Category separates a drug allergy from pollen.
+            code, _, display = _first_code(r.get("code"))
+            if code:
+                pending.append(("allergies", {
+                    "code": code, "display": display,
+                    "category": ",".join(r.get("category") or []),
+                    "criticality": r.get("criticality", ""),
+                }))
         elif t == "Encounter":
             when = _day((r.get("period") or {}).get("start"))
             if when:

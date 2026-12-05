@@ -233,6 +233,9 @@ struct PatientContext: Decodable {
     let diabetic: Bool
     let onStatin: Bool
     let hasConnectedDevice: Bool
+    let sedentaryWork: Bool
+    let currentSmoker: Bool
+    let drugAllergies: [[String]]
     let reasons: [String]
 }
 

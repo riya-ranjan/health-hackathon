@@ -90,6 +90,38 @@ DIABETES = {"44054006", "368581000119106", "422034002", "127013003",
 # RxNorm ingredients for statins Synthea prescribes.
 STATIN_RXNORM = {"36567", "83367", "301542", "617312", "259255", "904458", "861634"}
 
+# Lifestyle signals already coded in the record.
+SEDENTARY_WORK = {"160903007", "160904001"}   # full-time / part-time employment
+UNEMPLOYED = {"73438004"}
+SMOKING_STATUS = "72166-2"
+CURRENT_SMOKER = {"449868002", "428071000124103", "428061000124105"}
+
+# Drug classes a recommendation might reach for, and what an allergy to one
+# rules out. Keyed on the allergen name Synthea records.
+DRUG_CLASS = {
+    "lisinopril": "ACE inhibitor",
+    "enalapril": "ACE inhibitor",
+    "ramipril": "ACE inhibitor",
+    "aspirin": "salicylate",
+    "penicillin v": "penicillin",
+    "penicillin": "penicillin",
+    "sulfamethoxazole / trimethoprim": "sulfonamide",
+    "cefdinir": "cephalosporin",
+    "atorvastatin": "statin",
+    "simvastatin": "statin",
+}
+
+# Plan benefits that a lifestyle finding makes relevant. In-kind and tied to the
+# care plan, so they sit inside the same safe harbour as the rest.
+BENEFIT_CATALOG = {
+    "fitness": ("Fitness benefit", "Many plans reimburse a gym or community "
+                                   "fitness membership. Eligibility is confirmed "
+                                   "by the plan, not by this app."),
+    "cessation": ("Tobacco cessation benefit", "Counselling and pharmacotherapy are "
+                                               "covered without cost-sharing under "
+                                               "most plans."),
+}
+
 
 @dataclass
 class PatientContext:
@@ -105,6 +137,12 @@ class PatientContext:
     diabetic: bool = False
     on_statin: bool = False
     has_connected_device: bool = False
+    sedentary_work: bool = False
+    current_smoker: bool = False
+    drug_allergies: tuple = ()        # ((allergen, class), ...)
+
+    def allergy_classes(self) -> set[str]:
+        return {cls for _, cls in self.drug_allergies if cls}
 
     def reasons(self) -> list[str]:
         out = []
@@ -116,6 +154,12 @@ class PatientContext:
             out.append("social isolation on record")
         if self.unstable_housing:
             out.append("unstable housing on record")
+        if self.sedentary_work:
+            out.append("desk-based work on record")
+        if self.current_smoker:
+            out.append("current tobacco use on record")
+        for allergen, cls in self.drug_allergies:
+            out.append(f"allergy to {allergen} ({cls})" if cls else f"allergy to {allergen}")
         return out
 
 
@@ -123,7 +167,22 @@ def context_for(facts) -> PatientContext:
     """Read the circumstances that matter from the patient's own record."""
     codes = {c["code"] for c in facts.conditions}
     meds = {str(m.get("code")) for m in facts.medications}
+
+    allergies = tuple(
+        (a.get("display") or "", DRUG_CLASS.get((a.get("display") or "").lower(), ""))
+        for a in getattr(facts, "allergies", [])
+        if "medication" in (a.get("category") or "")
+    )
+
+    smoker = any(
+        o.code == SMOKING_STATUS and str(getattr(o, "value", "")) in CURRENT_SMOKER
+        for o in facts.observations
+    )
+
     return PatientContext(
+        sedentary_work=bool(codes & SEDENTARY_WORK),
+        current_smoker=smoker,
+        drug_allergies=allergies,
         no_transport=bool(codes & TRANSPORT_BARRIER),
         isolated=bool(codes & SOCIAL_ISOLATION),
         unstable_housing=bool(codes & HOUSING_PROBLEM),
@@ -188,13 +247,25 @@ def plan_for(gap: Gap, spec: MeasureSpec, ctx: PatientContext | None = None) -> 
         else:
             plan.notes.append("Connected readings already arriving; no cuff shipped.")
 
+    # An allergy is a hard constraint on what may be suggested, so it is checked
+    # before anything therapeutic is drafted and stated plainly either way.
+    classes = ctx.allergy_classes()
+    if classes and gap.measure_id in ("CBP", "LDL", "HBD"):
+        named = ", ".join(sorted(classes))
+        plan.notes.append(
+            f"Documented allergy to {named}. Any therapy suggestion must avoid that class; "
+            "this plan does not draft one.")
+
+    if "statin" in classes and gap.measure_id == "LDL":
+        plan.notes.append("Statin allergy on record, so no statin step appears here at all.")
+
     # Prescriptions: renewal only, never a new agent or a dose change.
-    if gap.measure_id in ("LDL", "HBD") and ctx.on_statin:
+    if gap.measure_id in ("LDL", "HBD") and ctx.on_statin and "statin" not in classes:
         plan.steps.append(Step(
             RX_RENEWAL, "Renew existing statin",
             "Renewal of a medication already on the record. Any change of agent or dose "
             "is left to the clinician; this plan cannot draft one."))
-    elif gap.measure_id == "LDL" and not ctx.on_statin:
+    elif gap.measure_id == "LDL" and not ctx.on_statin and "statin" not in classes:
         plan.notes.append(
             "No statin on record. Starting one is a therapy decision, so no prescription "
             "is drafted here -- the visit step exists for that conversation.")
@@ -205,6 +276,17 @@ def plan_for(gap: Gap, spec: MeasureSpec, ctx: PatientContext | None = None) -> 
             "Social isolation on record. A call is more likely to land than a portal "
             "message for this patient.",
             requires_signoff=False, status=READY))
+
+    # Lifestyle-matched plan benefits. Offered, never prescribed, and the plan
+    # confirms eligibility rather than this app.
+    if ctx.sedentary_work and gap.measure_id in ("WEIGHT", "CBP", "HBD"):
+        label, detail = BENEFIT_CATALOG["fitness"]
+        plan.steps.append(Step(MESSAGE, label, detail,
+                               requires_signoff=False, status=READY, patient_visible=True))
+    if ctx.current_smoker and gap.measure_id in ("CBP", "LDL"):
+        label, detail = BENEFIT_CATALOG["cessation"]
+        plan.steps.append(Step(MESSAGE, label, detail,
+                               requires_signoff=False, status=READY, patient_visible=True))
 
     patient_text = spec.params.get("patient_action")
     if patient_text:
