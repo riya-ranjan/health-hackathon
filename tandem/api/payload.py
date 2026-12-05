@@ -12,6 +12,7 @@ from pathlib import Path
 
 from ..agent import NoModel, draft_order, phrase_for_patient, prioritize
 from ..econ import REWARD_RULES, offer_reward, value_panel
+from ..agent.fulfillment import context_for, plan_for
 from ..fhir import DIASTOLIC, HBA1C, PatientFacts, SYSTOLIC, load_panel
 from ..measures import EXCLUDED, GAP, MET, NOT_ELIGIBLE, UNVERIFIABLE, Gap, MeasureEngine
 
@@ -84,15 +85,22 @@ def build_payload(panel: list[PatientFacts], as_of: date, backend=None) -> dict:
             "observed_on": top.gap.observed_on,
             "open_count": sum(1 for r in ranked if r.gap.status == GAP),
             "unverifiable_count": sum(1 for r in ranked if r.gap.status == UNVERIFIABLE),
+            "route": top.gap.detail.get("route"),
+            "route_label": top.gap.detail.get("route_label"),
+            "route_reason": top.gap.detail.get("route_reason"),
             "order": draft_order(top.gap, specs[top.gap.measure_id]) if top.gap.action else None,
         })
     worklist.sort(key=lambda w: (-w["score"], w["name"]))
+
+    year_start, year_end = date(as_of.year, 1, 1), date(as_of.year, 12, 31)
 
     # ---- per-patient detail, for both interfaces ----
     patients = {}
     for pid, gaps in results.items():
         facts = by_id[pid]
         ranked = prioritize(gaps, specs)
+        # The circumstances that decide which procedure suits this person.
+        ctx = context_for(facts)
         actions = []
         awarded = 0.0
         for r in ranked:
@@ -101,7 +109,11 @@ def build_payload(panel: list[PatientFacts], as_of: date, backend=None) -> dict:
             reward = offer_reward(r.gap.measure_id, awarded, gap_is_open=(r.gap.status == GAP))
             if reward.allowed:
                 awarded += reward.value_usd
+            # What would actually happen if the clinician accepts. Every step
+            # starts awaiting sign-off; nothing is transmitted from here.
+            plan = plan_for(r.gap, spec, ctx).to_dict() if r.gap.status == GAP else None
             actions.append({
+                "fulfillment": plan,
                 "measure": r.gap.measure_id,
                 "measure_title": spec.title,
                 "status": r.gap.status,
@@ -124,6 +136,7 @@ def build_payload(panel: list[PatientFacts], as_of: date, backend=None) -> dict:
             "measures": [g.to_dict() for g in gaps],
             "actions": actions,
             "rewards_awarded_usd": round(awarded, 2),
+            "context": {**ctx.__dict__, "reasons": ctx.reasons()},
             "trends": {
                 "systolic": _trend(facts, SYSTOLIC),
                 "diastolic": _trend(facts, DIASTOLIC),
@@ -144,6 +157,9 @@ def build_payload(panel: list[PatientFacts], as_of: date, backend=None) -> dict:
             "note": "Synthetic data. No real patient information is present in this app.",
             "patients_total": len(panel),
             "patients_alive": len(alive),
+            # If the panel was altered to make a measure demoable, say so here
+            # rather than letting the numbers read as generated data.
+            "adjustments": _adjustments(),
         },
         "model_backend": backend.name,
         "measures": measures_meta,
@@ -153,6 +169,24 @@ def build_payload(panel: list[PatientFacts], as_of: date, backend=None) -> dict:
         "economics": econ.to_dict(),
         "reward_rules": REWARD_RULES,
     }
+
+
+def _adjustments() -> dict | None:
+    """The synthetic-data adjustment record, if one was applied.
+
+    scripts/adjust_hba1c.py writes this next to the panel. Surfacing it is the
+    point: a manipulated value that looks organic is worse than no value.
+    """
+    path = Path("data/panel/adjustments.json")
+    if not path.exists():
+        return None
+    try:
+        rec = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return None
+    return {k: rec[k] for k in
+            ("adjusted", "script", "seed", "what", "why", "patients_adjusted",
+             "patients_removed", "note") if k in rec}
 
 
 def write_payload(panel_path: str | Path, out_path: str | Path, as_of: date) -> Path:

@@ -9,6 +9,7 @@ struct ProviderPatientView: View {
     let patient: Patient
     let item: WorklistItem
     let payload: Payload
+    @State private var approved: Set<String> = []
 
     var body: some View {
         ScrollView {
@@ -16,6 +17,7 @@ struct ProviderPatientView: View {
                 header
                 statuses
                 readings
+                personalisation
                 ForEach(patient.actions) { action in
                     draftOrder(action)
                 }
@@ -125,7 +127,7 @@ struct ProviderPatientView: View {
 
     private func draftOrder(_ action: PatientAction) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionLabel(text: "Draft order · \(action.measure)")
+            SectionLabel(text: "Plan · \(action.measure)")
             Panel {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(action.providerAction)
@@ -133,17 +135,58 @@ struct ProviderPatientView: View {
                         .foregroundStyle(Theme.ink)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Divider().overlay(Theme.hairline)
+                    if let plan = action.fulfillment, !plan.steps.isEmpty {
+                        Divider().overlay(Theme.hairline)
+                        ForEach(plan.steps) { step in
+                            StepRow(step: step, approved: approved.contains(step.id))
+                        }
 
+                        ForEach(plan.notes.filter { $0.hasPrefix("Personalised") ||
+                                                    $0.contains("record") ||
+                                                    $0.contains("therapy decision") }, id: \.self) { note in
+                            Text(note)
+                                .font(Theme.label(11, .regular))
+                                .foregroundStyle(Theme.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+
+                        Button(approvedAll(plan) ? "Approved" : "Approve all steps") {
+                            for s in plan.steps where s.needsApproval { approved.insert(s.id) }
+                        }
+                        .buttonStyle(PrimaryButtonStyle())
+                        .disabled(approvedAll(plan))
+                        .opacity(approvedAll(plan) ? 0.5 : 1)
+                    }
+
+                    Divider().overlay(Theme.hairline)
                     DataRow(key: "Satisfies", value: action.measureTitle)
                     DataRow(key: "Why ranked here", value: action.why)
-                    DataRow(key: "Sign-off", value: "Required")
+                }
+            }
+        }
+    }
 
-                    HStack(spacing: 10) {
-                        Button("Accept") {}.buttonStyle(PrimaryButtonStyle())
-                        Button("Dismiss") {}.buttonStyle(SecondaryButtonStyle())
+    private func approvedAll(_ plan: FulfillmentPlan) -> Bool {
+        plan.steps.filter(\.needsApproval).allSatisfy { approved.contains($0.id) }
+    }
+
+    @ViewBuilder
+    private var personalisation: some View {
+        if !patient.context.reasons.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionLabel(text: "Plan adapted for")
+                Panel {
+                    VStack(alignment: .leading, spacing: 7) {
+                        ForEach(patient.context.reasons, id: \.self) { reason in
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text("·").foregroundStyle(Theme.muted)
+                                Text(reason.capitalizedFirst)
+                                    .font(Theme.label(13, .regular))
+                                    .foregroundStyle(Theme.ink)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
                     }
-                    .padding(.top, 2)
                 }
             }
         }
@@ -172,5 +215,48 @@ struct ProviderPatientView: View {
                 }
             }
         }
+    }
+}
+
+
+/// One step of a fulfillment plan. The status is the point: an outward step
+/// reads "Needs sign-off" until a clinician releases it.
+struct StepRow: View {
+    let step: FulfillmentStep
+    let approved: Bool
+
+    private var released: Bool { approved || !step.needsApproval }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 11) {
+            Image(systemName: step.symbol)
+                .font(.system(size: 15))
+                .foregroundStyle(released ? Theme.green : Theme.muted)
+                .frame(width: 22)
+
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(step.label)
+                        .font(Theme.serif(15, .medium))
+                        .foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 6)
+                    Text(approved ? "Approved" : step.statusWord)
+                        .font(Theme.label(10, .semibold))
+                        .foregroundStyle(released ? Theme.green : Theme.persimmon)
+                }
+                Text(step.detail)
+                    .font(Theme.label(11, .regular))
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+extension String {
+    var capitalizedFirst: String {
+        isEmpty ? self : prefix(1).uppercased() + dropFirst()
     }
 }

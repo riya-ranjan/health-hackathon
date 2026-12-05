@@ -2,45 +2,95 @@
  "id": "CBP",
  "title": "Controlling High Blood Pressure",
  "short_title": "BP controlled",
- "programs": {"hedis": "CBP", "mips": "Q236", "ecqm": "CMS165"},
+ "programs": {
+  "hedis": "CBP",
+  "mips": "Q236",
+  "ecqm": "CMS165"
+ },
  "measure_type": "intermediate_outcome",
  "high_priority": true,
  "params": {
-   "age_min": 18,
-   "age_max": 85,
-   "systolic_max": 140,
-   "diastolic_max": 90,
-   "comparison": "strictly_below",
-   "reading_rule": "most_recent_in_measurement_year",
-   "min_encounters": 1,
-   "diagnosis_value_sets": ["hypertension"],
-   "exclusion_value_sets": ["esrd", "kidney_transplant", "pregnancy", "hospice", "palliative_care"],
-   "allowed_sources": ["ehr", "patient", "device"],
-   "action": "Recheck blood pressure and document the reading; if elevated, intensify therapy per guideline.",
-   "patient_action": "Take your blood pressure at home and share the readings with your care team."
+  "age_min": 18,
+  "age_max": 85,
+  "systolic_max": 140,
+  "diastolic_max": 90,
+  "comparison": "strictly_below",
+  "reading_rule": "most_recent_in_measurement_year",
+  "min_encounters": 1,
+  "diagnosis_value_sets": [
+   "hypertension"
+  ],
+  "exclusion_value_sets": [
+   "esrd",
+   "kidney_transplant",
+   "pregnancy",
+   "hospice",
+   "palliative_care"
+  ],
+  "allowed_sources": [
+   "ehr",
+   "patient",
+   "device"
+  ],
+  "action": "Recheck blood pressure and document the reading; if elevated, intensify therapy per guideline.",
+  "patient_action": "Take your blood pressure at home and share the readings with your care team.",
+  "access_systolic_target": 130,
+  "access_improvement_mmhg": 15
  },
  "value_sets": {
-   "hypertension": ["59621000", "1201005", "38341003", "10725009", "48146000", "I10"],
-   "esrd": ["46177005", "433146000", "204949001", "714152005", "N186"],
-   "kidney_transplant": ["161665007", "707148007", "58797008"],
-   "pregnancy": ["77386006", "72892002", "assessment-of-pregnancy"],
-   "hospice": ["170935008", "170936009", "305336008", "Z515"],
-   "palliative_care": ["103735009", "443288003", "Z5189"]
+  "hypertension": [
+   "59621000",
+   "1201005",
+   "38341003",
+   "10725009",
+   "48146000",
+   "I10"
+  ],
+  "esrd": [
+   "46177005",
+   "433146000",
+   "204949001",
+   "714152005",
+   "N186"
+  ],
+  "kidney_transplant": [
+   "161665007",
+   "707148007",
+   "58797008"
+  ],
+  "pregnancy": [
+   "77386006",
+   "72892002",
+   "assessment-of-pregnancy"
+  ],
+  "hospice": [
+   "170935008",
+   "170936009",
+   "305336008",
+   "Z515"
+  ],
+  "palliative_care": [
+   "103735009",
+   "443288003",
+   "Z5189"
+  ]
  },
  "sources": [
-   "https://www.uhcprovider.com/content/dam/provider/docs/public/reports/path/2026-PATH-Ref-Guide.pdf",
-   "https://www.alliancehealthplan.org/document-library/Practitioner-Clinical-Guide-HEDIS%C2%AE-MY2026-Adult-Measures.pdf",
-   "https://qpp.cms.gov/reporting-requirements/measures-activities/explore-mvps/2026/M0005"
+  "https://www.uhcprovider.com/content/dam/provider/docs/public/reports/path/2026-PATH-Ref-Guide.pdf",
+  "https://www.alliancehealthplan.org/document-library/Practitioner-Clinical-Guide-HEDIS%C2%AE-MY2026-Adult-Measures.pdf",
+  "https://qpp.cms.gov/reporting-requirements/measures-activities/explore-mvps/2026/M0005",
+  "https://www.cms.gov/priorities/innovation/files/access-payments-amts-perf-targets.pdf"
  ],
  "notes": [
-   "Denominator ages 18-85 with a hypertension diagnosis; numerator is the most recent reading in the measurement year below 140/90 mmHg (secondary sources: health-plan MY2026 guides).",
-   "Alliance Health MY2026 practitioner guide states the most recent reading in the year on or after the second hypertension diagnosis is used.",
-   "MY2026 adds required race/ethnicity stratification for this measure.",
-   "Both systolic and diastolic must be below threshold for the numerator to be met."
+  "Denominator ages 18-85 with a hypertension diagnosis; numerator is the most recent reading in the measurement year below 140/90 mmHg (secondary sources: health-plan MY2026 guides).",
+  "Alliance Health MY2026 practitioner guide states the most recent reading in the year on or after the second hypertension diagnosis is used.",
+  "MY2026 adds required race/ethnicity stratification for this measure.",
+  "Both systolic and diastolic must be below threshold for the numerator to be met.",
+  "The CMS ACCESS Model scores the same reading differently: control at systolic <130, or a 15 mmHg systolic reduction from baseline, and OAP determination is on systolic only. Both thresholds are in params so the engine can score either program."
  ],
  "unverified": [
-   "Exact value-set code lists are representative, not the official NCQA/VSAC value sets. Codes shown are SNOMED (as produced by Synthea) plus illustrative ICD-10.",
-   "Whether patient-reported and remote device readings count toward MY2026 CBP, and under what documentation conditions, is NOT yet confirmed against NCQA Volume 2. allowed_sources currently permits them; this is the product thesis and must be verified before any real use.",
-   "The 'on or after the second diagnosis' timing rule is from a secondary source and is not implemented yet."
+  "Exact value-set code lists are representative, not the official NCQA/VSAC value sets. Codes shown are SNOMED (as produced by Synthea) plus illustrative ICD-10.",
+  "Whether patient-reported and remote device readings count toward MY2026 CBP, and under what documentation conditions, is NOT yet confirmed against NCQA Volume 2. allowed_sources currently permits them; this is the product thesis and must be verified before any real use.",
+  "The 'on or after the second diagnosis' timing rule is from a secondary source and is not implemented yet."
  ]
 }

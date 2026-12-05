@@ -1,0 +1,95 @@
+{
+ "id": "LDL",
+ "title": "LDL-C Reduction or Control",
+ "short_title": "LDL-C control",
+ "programs": {
+  "access": "LDL-C"
+ },
+ "measure_type": "intermediate_outcome",
+ "high_priority": false,
+ "params": {
+  "age_min": 18,
+  "age_max": 85,
+  "min_encounters": 1,
+  "ldl_target_dyslipidemia": 100.0,
+  "ldl_target_ascvd": 70.0,
+  "access_improvement_mg_dl": 30.0,
+  "validity_days": 365,
+  "window": "measurement_year",
+  "exclusion_value_sets": [
+   "hospice",
+   "palliative_care"
+  ],
+  "allowed_sources": [
+   "ehr"
+  ],
+  "action": "Order a lipid panel and review statin therapy against the patient's risk category.",
+  "patient_action": "Your care team has asked for a cholesterol blood test.",
+  "diagnosis_any_of": [
+   "dyslipidemia",
+   "ascvd",
+   "diabetes"
+  ]
+ },
+ "value_sets": {
+  "dyslipidemia": [
+   "55822004",
+   "267434003",
+   "370992007",
+   "E785",
+   "E780"
+  ],
+  "ascvd": [
+   "53741008",
+   "414545008",
+   "22298006",
+   "399211009",
+   "230690007",
+   "1755008",
+   "443502000",
+   "274531002",
+   "I251",
+   "I219"
+  ],
+  "diabetes": [
+   "44054006",
+   "368581000119106",
+   "422034002",
+   "127013003",
+   "E119",
+   "E109"
+  ],
+  "ldl": [
+   "18262-6",
+   "2089-1",
+   "13457-7",
+   "69419-0"
+  ],
+  "hospice": [
+   "170935008",
+   "170936009",
+   "305336008",
+   "Z515"
+  ],
+  "palliative_care": [
+   "103735009",
+   "443288003",
+   "Z5189"
+  ]
+ },
+ "sources": [
+  "https://www.cms.gov/priorities/innovation/files/access-payments-amts-perf-targets.pdf",
+  "https://www.cms.gov/priorities/innovation/files/access-rfa.pdf"
+ ],
+ "notes": [
+  "This is a CMS ACCESS Model measure, not a HEDIS measure. ACCESS specifications are stewarded by the CMS Innovation Center and designed for use in that model only.",
+  "Two ways to succeed: CONTROL (LDL-C below 100 mg/dL for dyslipidemia, below 70 for ASCVD) or MINIMUM IMPROVEMENT (a 30 mg/dL reduction from baseline). Scoring relative to each patient's starting point is deliberate: CMS states it 'reduces incentives to avoid beneficiaries who are far from control targets at baseline.'",
+  "LDL-C has a 1-year clinical validity window in ACCESS (2 years for patients without the qualifying condition).",
+  "In our Synthea panel LDL appears under LOINC 18262-6 (direct assay), not 2089-1 or 13457-7."
+ ],
+ "unverified": [
+  "ACCESS denominator exclusions are not published: the RFA states they 'will be specified in a future guidance document.'",
+  "Value sets are representative; ACCESS publishes no value sets and no eCQM/CMS measure IDs.",
+  "The ASCVD condition list is our construction, not a CMS-published cohort definition."
+ ]
+}

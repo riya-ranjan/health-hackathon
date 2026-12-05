@@ -15,6 +15,7 @@ struct ProviderPanelView: View {
                     worklist
                     unverifiableNote
                     economics
+                    syntheticNote
                     provenance
                 }
                 .padding(.horizontal, 20)
@@ -157,6 +158,35 @@ struct ProviderPanelView: View {
         }
     }
 
+    @ViewBuilder
+    private var syntheticNote: some View {
+        if let adj = payload.dataSource.adjustments, adj.adjusted {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionLabel(text: "Synthetic data notice")
+                Panel(padding: 14) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(adj.what)
+                            .font(Theme.label(13, .semibold))
+                            .foregroundStyle(Theme.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(adj.why)
+                            .font(Theme.label(11, .regular))
+                            .foregroundStyle(Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Divider().overlay(Theme.hairline)
+                        DataRow(key: "Patients adjusted", value: "\(adj.patientsAdjusted)")
+                        DataRow(key: "Reproducible with seed", value: "\(adj.seed)")
+                    }
+                }
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .strokeBorder(Theme.persimmon.opacity(0.45),
+                                      style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                )
+            }
+        }
+    }
+
     private var provenance: some View {
         VStack(alignment: .leading, spacing: 8) {
             Divider().overlay(Theme.hairline)
@@ -223,6 +253,10 @@ struct WorklistRow: View {
 
                 HStack(spacing: 6) {
                     Chip(text: item.chip, filled: true, tint: Theme.tint(for: item.topStatus))
+                    // Which route to success is reachable for this person.
+                    if let route = item.routeLabel {
+                        Chip(text: route, filled: false, tint: Theme.muted)
+                    }
                     if item.openCount > 1 {
                         Chip(text: "+\(item.openCount - 1) more", filled: false, tint: Theme.muted)
                     }

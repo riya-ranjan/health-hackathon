@@ -53,7 +53,10 @@ class NoModel:
 # rather than model-derived, because ranking drives what a clinician sees first.
 URGENCY = {
     "CBP": 3,   # intermediate outcome: uncontrolled BP carries near-term risk
+    "HBD": 3,   # intermediate outcome: poor glycemic control, same tier as BP
+    "LDL": 2,   # intermediate outcome, but slower-moving risk
     "KED": 2,   # process: missing test, lower immediate risk, easy to close
+    "WEIGHT": 1,  # behavioural, longest time constant, least clinician-actionable
 }
 
 SEVERITY_BONUS = {

@@ -23,7 +23,11 @@ say() { printf '\033[1m==>\033[0m %s\n' "$1"; }
 # 1. The payload. Regenerated every run so the app can never show stale numbers.
 if [ ! -f data/panel/panel.json ]; then
   say "Normalizing Synthea bundles (first run)"
-  .venv/bin/tandem normalize
+  .venv/bin/tandem normalize data/raw/synthea_fhir
+  # Synthea cannot produce poor glycemic control; this makes HbA1c demoable and
+  # records what it changed in data/panel/adjustments.json, which the app shows.
+  say "Applying the documented HbA1c adjustment"
+  python3 -I scripts/adjust_hba1c.py --year "$(date +%Y)"
 fi
 say "Building payload"
 .venv/bin/tandem payload -o web/payload.json

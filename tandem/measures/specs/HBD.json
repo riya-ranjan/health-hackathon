@@ -1,0 +1,48 @@
+{
+ "id": "HBD",
+ "title": "Hemoglobin A1c Poor Control (>9.0%) in Diabetes",
+ "short_title": "HbA1c poor control",
+ "programs": {"hedis": "HBD", "mips": "Q001", "ecqm": "CMS122"},
+ "measure_type": "intermediate_outcome",
+ "high_priority": true,
+ "inverse": true,
+ "params": {
+   "age_min": 18,
+   "age_max": 75,
+   "min_encounters": 1,
+   "hba1c_poor_control": 9.0,
+   "hba1c_target": 7.5,
+   "access_improvement_points": 1.0,
+   "window": "measurement_year",
+   "missing_counts_as_poor_control": true,
+   "diagnosis_value_sets": ["diabetes"],
+   "exclusion_value_sets": ["hospice", "palliative_care", "frailty_advanced_illness"],
+   "allowed_sources": ["ehr"],
+   "action": "Order HbA1c and review glycemic therapy; intensify per guideline if above goal.",
+   "patient_action": "Your care team has asked for a blood test that checks your average blood sugar."
+ },
+ "value_sets": {
+   "diabetes": ["44054006", "368581000119106", "422034002", "127013003", "90781000119102",
+                "157141000119108", "73211009", "46635009", "E119", "E109"],
+   "hba1c": ["4548-4", "17856-6", "4549-2", "41995-2"],
+   "hospice": ["170935008", "170936009", "305336008", "Z515"],
+   "palliative_care": ["103735009", "443288003", "Z5189"],
+   "frailty_advanced_illness": ["248279007", "84229001"]
+ },
+ "sources": [
+   "https://www.uhcprovider.com/content/dam/provider/docs/public/reports/path/2026-PATH-Ref-Guide.pdf",
+   "https://wpcdn.ncqa.org/www-prod/wp-content/uploads/2022/07/HEDIS-MY-2023-Measure-Description.pdf",
+   "https://www.cms.gov/priorities/innovation/files/access-payments-amts-perf-targets.pdf"
+ ],
+ "notes": [
+   "INVERSE measure: the numerator is poor control, so a lower rate is better. We report the share NOT in poor control so it reads the same direction as the other measures on screen.",
+   "Ages 18-75 with type 1 or type 2 diabetes (narrower than CBP and KED, which run to 85).",
+   "A missing HbA1c counts toward the poor-control numerator: no test is treated the same as an uncontrolled result (NCQA).",
+   "The CMS ACCESS Model uses a different and lower bar for the same lab: control at <7.5%, or a 1 percentage-point reduction. Both thresholds are in params so the engine can score either program."
+ ],
+ "unverified": [
+   "Exact value-set code lists are representative, not the official NCQA/VSAC value sets.",
+   "The measure has been renamed over time (CDC -> HBD -> GSD); the MY2026 name is not confirmed against NCQA Volume 2, which is paywalled.",
+   "Whether GMI (glucose management indicator) may substitute for HbA1c in MY2026 is not confirmed."
+ ]
+}

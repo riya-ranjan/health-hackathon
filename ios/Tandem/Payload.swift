@@ -33,12 +33,27 @@ struct DataSource: Decodable {
     let note: String
     let patientsTotal: Int
     let patientsAlive: Int
+    let adjustments: Adjustments?
+}
+
+/// Present only when the synthetic panel was altered to make a measure
+/// demoable. Shown in the app rather than kept in a script's comments.
+struct Adjustments: Decodable {
+    let adjusted: Bool
+    let script: String
+    let seed: Int
+    let what: String
+    let why: String
+    let patientsAdjusted: Int
+    let patientsRemoved: Int
+    let note: String
 }
 
 struct Programs: Decodable {
     let hedis: String?
     let mips: String?
     let ecqm: String?
+    let access: String?
 
     /// "HEDIS CBP · MIPS Q236 · CMS165" — the guideline being implemented,
     /// which FDA Criterion 4(c) asks us to name in the interface itself.
@@ -47,6 +62,7 @@ struct Programs: Decodable {
         if let h = hedis { parts.append("HEDIS \(h)") }
         if let m = mips  { parts.append("MIPS \(m)") }
         if let e = ecqm  { parts.append(e) }
+        if let a = access { parts.append("CMS ACCESS \(a)") }
         return parts.joined(separator: " · ")
     }
 }
@@ -121,6 +137,9 @@ struct WorklistItem: Decodable, Identifiable {
     let observedOn: String?
     let openCount: Int
     let unverifiableCount: Int
+    let route: String?
+    let routeLabel: String?
+    let routeReason: String?
     let order: DraftOrder?
 
     var id: String { patientId }
@@ -158,8 +177,62 @@ struct PatientAction: Decodable, Identifiable {
     let patientTextSource: String
     let reward: Reward?
     let sources: [String]
+    let fulfillment: FulfillmentPlan?
 
     var id: String { measure }
+}
+
+/// What would happen if the clinician accepts. Every outward step starts
+/// awaiting sign-off; the app never shows one as sent.
+struct FulfillmentPlan: Decodable {
+    let measureId: String
+    let summary: String
+    let steps: [FulfillmentStep]
+    let notes: [String]
+}
+
+struct FulfillmentStep: Decodable, Identifiable {
+    let kind: String
+    let label: String
+    let detail: String
+    let status: String
+    let requiresSignoff: Bool
+    let patientVisible: Bool
+
+    var id: String { kind + label }
+
+    var needsApproval: Bool { status == "awaiting_clinician" }
+
+    var statusWord: String {
+        switch status {
+        case "awaiting_clinician": return "Needs sign-off"
+        case "ready_to_send":      return "Ready"
+        default:                   return "Blocked"
+        }
+    }
+
+    var symbol: String {
+        switch kind {
+        case "lab_order":       return "testtube.2"
+        case "virtual_visit":   return "video"
+        case "rx_renewal":      return "pills"
+        case "device_ship":     return "shippingbox"
+        case "patient_message": return "bubble.left"
+        default:                return "circle"
+        }
+    }
+}
+
+/// The coded circumstances that decided which procedure suits this patient.
+struct PatientContext: Decodable {
+    let noTransport: Bool
+    let isolated: Bool
+    let unstableHousing: Bool
+    let advancedCkd: Bool
+    let diabetic: Bool
+    let onStatin: Bool
+    let hasConnectedDevice: Bool
+    let reasons: [String]
 }
 
 struct MeasureResult: Decodable, Identifiable {
@@ -171,8 +244,19 @@ struct MeasureResult: Decodable, Identifiable {
     let observedOn: String?
     let action: String?
     let actionable: Bool
+    let detail: MeasureDetail?
 
     var id: String { measureId }
+}
+
+/// The subset of a Gap's `detail` the UI uses. The engine puts far more in
+/// there; this decodes only what a clinician sees.
+struct MeasureDetail: Decodable {
+    let route: String?
+    let routeLabel: String?
+    let routeReason: String?
+    let distanceToTarget: Double?
+    let source: String?
 }
 
 struct TrendPoint: Decodable, Identifiable {
@@ -196,6 +280,7 @@ struct Patient: Decodable, Identifiable {
     let measures: [MeasureResult]
     let actions: [PatientAction]
     let rewardsAwardedUsd: Double
+    let context: PatientContext
     let trends: Trends
 
     /// Only the measures this patient is actually in the denominator for.

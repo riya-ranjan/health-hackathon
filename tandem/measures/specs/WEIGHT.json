@@ -1,0 +1,107 @@
+{
+ "id": "WEIGHT",
+ "title": "Weight Reduction or Control",
+ "short_title": "Weight / BMI",
+ "programs": {
+  "access": "Weight"
+ },
+ "measure_type": "intermediate_outcome",
+ "high_priority": false,
+ "params": {
+  "age_min": 18,
+  "age_max": 85,
+  "min_encounters": 1,
+  "bmi_target": 30.0,
+  "max_weight_gain_pct": 5.0,
+  "access_improvement_pct": 5.0,
+  "validity_days": 15,
+  "window": "measurement_year",
+  "exclusion_value_sets": [
+   "hospice",
+   "palliative_care",
+   "pregnancy"
+  ],
+  "allowed_sources": [
+   "ehr",
+   "patient",
+   "device"
+  ],
+  "action": "Record weight and BMI, and discuss a weight management pathway.",
+  "patient_action": "Weigh yourself at home and share the number with your care team.",
+  "diagnosis_any_of": [
+   "obesity",
+   "overweight",
+   "diabetes",
+   "hypertension",
+   "prediabetes"
+  ]
+ },
+ "value_sets": {
+  "obesity": [
+   "162864005",
+   "414916001",
+   "414915002",
+   "E669"
+  ],
+  "overweight": [
+   "238131007",
+   "162863004",
+   "E663"
+  ],
+  "prediabetes": [
+   "714628002",
+   "15777000",
+   "R7303"
+  ],
+  "diabetes": [
+   "44054006",
+   "368581000119106",
+   "422034002",
+   "127013003",
+   "E119",
+   "E109"
+  ],
+  "hypertension": [
+   "59621000",
+   "38341003",
+   "I10"
+  ],
+  "bmi": [
+   "39156-5"
+  ],
+  "weight": [
+   "29463-7",
+   "3141-9"
+  ],
+  "hospice": [
+   "170935008",
+   "170936009",
+   "305336008",
+   "Z515"
+  ],
+  "palliative_care": [
+   "103735009",
+   "443288003",
+   "Z5189"
+  ],
+  "pregnancy": [
+   "77386006",
+   "72892002",
+   "Z34"
+  ]
+ },
+ "sources": [
+  "https://www.cms.gov/priorities/innovation/files/access-payments-amts-perf-targets.pdf",
+  "https://www.cms.gov/priorities/innovation/files/access-rfa.pdf"
+ ],
+ "notes": [
+  "CMS ACCESS Model measure, not HEDIS. Control is a final BMI below 30 AND no more than 5% weight gain from baseline; minimum improvement is a 5% weight reduction.",
+  "Weight is one of only two ACCESS measure inputs a patient may self-report: 'Weight may be reported by the patient using a home scale.' Participants must retain the date and method of collection, which is why source provenance is recorded per observation.",
+  "The clinical validity window is 15 days, far shorter than the lab measures. A weight from last month does not count."
+ ],
+ "unverified": [
+  "ACCESS denominator exclusions are not published.",
+  "Whether BMI must be clinic-measured when weight is self-reported is not specified; we treat a self-reported weight plus a recorded height as acceptable.",
+  "Value sets are representative; ACCESS publishes none."
+ ]
+}
