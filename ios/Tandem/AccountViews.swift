@@ -11,40 +11,45 @@ struct WelcomeView: View {
     @State private var creating = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Spacer()
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(alignment: .leading, spacing: CoachTokens.space6) {
+                    Spacer(minLength: 0)
 
-            Text("Tandem")
-                .font(Theme.serif(44, .semibold))
-                .foregroundStyle(Theme.ink)
-            Text("Your care, in plain language.")
-                .font(Theme.serif(19))
-                .foregroundStyle(Theme.muted)
-                .padding(.top, 6)
+                    VStack(alignment: .leading, spacing: CoachTokens.space2) {
+                        Text("Tandem")
+                            .font(CoachTokens.page)
+                            .accessibilityAddTraits(.isHeader)
+                        Text("Your care, in plain language.")
+                            .font(CoachTokens.patientBody)
+                            .foregroundStyle(CoachTokens.muted)
+                    }
 
-            Spacer()
+                    Spacer(minLength: 0)
 
-            VStack(alignment: .leading, spacing: 11) {
-                Button("Create an account") { creating = true }
-                    .buttonStyle(PrimaryButtonStyle())
+                    VStack(alignment: .leading, spacing: CoachTokens.space3) {
+                        Button("Create an account") { creating = true }
+                            .buttonStyle(CoachButtonStyle())
 
-                // There is no server, so there is nothing to sign in against.
-                // Rather than a sign-in button that quietly opens sign-up, this
-                // says what it does: load the prepared demo account.
-                Button("Use the demo account") { store.useDemoAccount() }
-                    .buttonStyle(SecondaryButtonStyle())
+                        // There is no server, so there is nothing to sign in against.
+                        // Rather than a sign-in button that quietly opens sign-up, this
+                        // says what it does: load the prepared demo account.
+                        Button("Use the demo account") { store.useDemoAccount() }
+                            .buttonStyle(CoachButtonStyle(primary: false))
+
+                        Text("Demo account. Held on this phone, never sent anywhere. "
+                             + "There is no sign-in because there is no server.")
+                            .font(CoachTokens.label)
+                            .foregroundStyle(CoachTokens.muted)
+                    }
+                }
+                .padding(CoachTokens.space6)
+                .frame(maxWidth: CoachTokens.patientWidth, minHeight: geometry.size.height, alignment: .leading)
+                .frame(maxWidth: .infinity)
             }
-
-            Text("Demo account. Held on this phone, never sent anywhere. "
-                 + "There is no sign-in because there is no server.")
-                .font(Theme.label(11, .regular))
-                .foregroundStyle(Theme.muted)
-                .padding(.top, 14)
         }
-        .padding(.horizontal, 28)
-        .padding(.bottom, 40)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(Theme.ground)
+        .foregroundStyle(CoachTokens.text)
+        .background(CoachTokens.canvas.ignoresSafeArea())
         .sheet(isPresented: $creating) {
             SignUpView(store: store, payload: payload)
         }
@@ -67,20 +72,18 @@ struct SignUpView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: CoachTokens.space6) {
                     Text("Create your account")
-                        .font(Theme.serif(27, .semibold))
-                        .foregroundStyle(Theme.ink)
+                        .font(CoachTokens.page)
+                        .accessibilityAddTraits(.isHeader)
 
-                    Panel {
-                        VStack(alignment: .leading, spacing: 16) {
+                    CoachCard {
+                        VStack(alignment: .leading, spacing: CoachTokens.space4) {
                             field("Full name", text: $name, focused: .name,
                                   hint: "Jimmy Friesen", content: .name)
-                            Divider().overlay(Theme.hairline)
                             field("Email", text: $email, focused: .email,
                                   hint: "name@example.com", content: .emailAddress,
                                   keyboard: .emailAddress)
-                            Divider().overlay(Theme.hairline)
                             field("Date of birth", text: $birthDate, focused: .dob,
                                   hint: "1966-04-12", content: .birthdate,
                                   keyboard: .numbersAndPunctuation)
@@ -89,51 +92,72 @@ struct SignUpView: View {
 
                     if let problem {
                         Text(problem)
-                            .font(Theme.label(12, .regular))
-                            .foregroundStyle(Theme.persimmon)
+                            .font(CoachTokens.patientBody)
+                            .foregroundStyle(CoachTokens.danger)
                             .fixedSize(horizontal: false, vertical: true)
+                            .padding(CoachTokens.space3)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(CoachTokens.dangerBackground,
+                                        in: RoundedRectangle(cornerRadius: CoachTokens.controlRadius))
                     }
 
                     Button("Continue", action: submit)
-                        .buttonStyle(PrimaryButtonStyle())
+                        .buttonStyle(CoachButtonStyle())
 
-                    VStack(alignment: .leading, spacing: 7) {
-                        Divider().overlay(Theme.hairline)
-                        DataRow(key: "Password", value: "Not used")
-                        DataRow(key: "Stored", value: "On this phone only")
-                        DataRow(key: "Records", value: "Synthetic")
+                    VStack(alignment: .leading, spacing: CoachTokens.space2) {
+                        Divider().overlay(CoachTokens.border)
+                        PatientDetailRow(key: "Password", value: "Not used")
+                        PatientDetailRow(key: "Stored", value: "On this phone only")
+                        PatientDetailRow(key: "Records", value: "Synthetic")
                     }
                 }
-                .padding(.horizontal, 24)
-                .padding(.top, 20)
-                .padding(.bottom, 40)
+                .padding(CoachTokens.space6)
+                .frame(maxWidth: CoachTokens.patientWidth)
+                .frame(maxWidth: .infinity)
             }
-            .background(Theme.ground)
+            .background(CoachTokens.canvas.ignoresSafeArea())
+            .toolbarBackground(CoachTokens.canvas, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }.foregroundStyle(Theme.muted)
+                    Button { dismiss() } label: {
+                        Text("Cancel")
+                            .frame(minWidth: CoachTokens.patientTarget, minHeight: CoachTokens.patientTarget)
+                    }
                 }
             }
         }
+        .foregroundStyle(CoachTokens.text)
+        .tint(CoachTokens.primary)
     }
 
     @ViewBuilder
     private func field(_ label: String, text: Binding<String>, focused: Field,
                        hint: String, content: UITextContentType,
                        keyboard: UIKeyboardType = .default) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: CoachTokens.space2) {
             Text(label)
-                .font(Theme.label(11, .semibold))
-                .tracking(0.6)
+                .font(CoachTokens.label.weight(.semibold))
                 .foregroundStyle(Theme.muted)
-            TextField(hint, text: text)
-                .font(Theme.serif(18))
-                .foregroundStyle(Theme.ink)
+                .accessibilityHidden(true)
+            TextField(label, text: text, prompt: Text(hint).foregroundStyle(CoachTokens.muted))
+                .font(CoachTokens.patientBody)
+                .accessibilityLabel(label)
                 .textContentType(content)
                 .keyboardType(keyboard)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(focused == .email ? .never : .words)
                 .focused($focus, equals: focused)
+                .padding(.horizontal, CoachTokens.space3)
+                .padding(.vertical, CoachTokens.space2)
+                .frame(minHeight: CoachTokens.patientTarget)
+                .background(CoachTokens.surface, in: RoundedRectangle(cornerRadius: CoachTokens.controlRadius))
+                .overlay {
+                    RoundedRectangle(cornerRadius: CoachTokens.controlRadius)
+                        .strokeBorder(focus == focused ? CoachTokens.primary : CoachTokens.controlBorder,
+                                      lineWidth: focus == focused ? 2 : 1)
+                        .allowsHitTesting(false)
+                }
         }
     }
 
@@ -164,19 +188,19 @@ struct AccountSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: CoachTokens.space6) {
                     Text("Account")
-                        .font(Theme.serif(27, .semibold))
-                        .foregroundStyle(Theme.ink)
+                        .font(CoachTokens.page)
+                        .accessibilityAddTraits(.isHeader)
 
-                    Panel {
-                        VStack(alignment: .leading, spacing: 9) {
-                            DataRow(key: "Name", value: store.account?.fullName ?? "—")
-                            DataRow(key: "Email", value: store.account?.email ?? "—")
-                            DataRow(key: "Date of birth", value: store.account?.birthDate ?? "—")
-                            Divider().overlay(Theme.hairline)
-                            DataRow(key: "Linked record", value: patient.name)
-                            DataRow(key: "Record type", value: "Synthetic")
+                    CoachCard {
+                        VStack(alignment: .leading, spacing: CoachTokens.space2) {
+                            PatientDetailRow(key: "Name", value: store.account?.fullName ?? "—")
+                            PatientDetailRow(key: "Email", value: store.account?.email ?? "—")
+                            PatientDetailRow(key: "Date of birth", value: store.account?.birthDate ?? "—")
+                            Divider().overlay(CoachTokens.border)
+                            PatientDetailRow(key: "Linked record", value: patient.name)
+                            PatientDetailRow(key: "Record type", value: "Synthetic")
                         }
                     }
 
@@ -184,18 +208,50 @@ struct AccountSheet: View {
                         store.signOut()
                         dismiss()
                     }
-                    .buttonStyle(SecondaryButtonStyle())
+                    .buttonStyle(CoachButtonStyle(primary: false))
                 }
-                .padding(.horizontal, 24)
-                .padding(.top, 20)
-                .padding(.bottom, 40)
+                .padding(CoachTokens.space6)
+                .frame(maxWidth: CoachTokens.patientWidth)
+                .frame(maxWidth: .infinity)
             }
-            .background(Theme.ground)
+            .background(CoachTokens.canvas.ignoresSafeArea())
+            .toolbarBackground(CoachTokens.canvas, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }.foregroundStyle(Theme.ink)
+                    Button { dismiss() } label: {
+                        Text("Done")
+                            .frame(minWidth: CoachTokens.patientTarget, minHeight: CoachTokens.patientTarget)
+                    }
                 }
             }
         }
+        .foregroundStyle(CoachTokens.text)
+        .tint(CoachTokens.primary)
+    }
+}
+
+struct PatientDetailRow: View {
+    let key: String
+    let value: String
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: CoachTokens.space3) {
+                label.fixedSize()
+                Spacer(minLength: 0)
+                Text(value).fixedSize()
+            }
+            VStack(alignment: .leading, spacing: CoachTokens.space1) {
+                label
+                Text(value)
+            }
+        }
+        .font(CoachTokens.patientBody)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var label: some View {
+        Text(key).foregroundStyle(CoachTokens.muted)
     }
 }

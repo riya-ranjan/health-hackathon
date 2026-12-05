@@ -13,35 +13,43 @@ struct PatientTodayView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: CoachTokens.space6) {
                 header
                 nextSteps
                 if patient.actions.isEmpty { allClear }
                 footer
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 18)
-            .padding(.bottom, 32)
+            .padding(CoachTokens.space6)
+            .frame(maxWidth: CoachTokens.patientWidth)
+            .frame(maxWidth: .infinity)
         }
-        .background(Theme.ground)
+        .foregroundStyle(CoachTokens.text)
+        .background(CoachTokens.canvas.ignoresSafeArea())
         .sheet(isPresented: $showAccount) {
             AccountSheet(store: store, patient: patient)
         }
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 5) {
-                Text(greeting).font(Theme.serif(27, .semibold)).foregroundStyle(Theme.ink)
+        HStack(alignment: .top, spacing: CoachTokens.space3) {
+            VStack(alignment: .leading, spacing: CoachTokens.space1) {
+                Text(greeting)
+                    .font(CoachTokens.page)
+                    .accessibilityAddTraits(.isHeader)
                 Text("From your care team")
-                    .font(Theme.label(13, .regular)).foregroundStyle(Theme.muted)
+                    .font(CoachTokens.patientBody)
+                    .foregroundStyle(CoachTokens.muted)
             }
             Spacer()
             Button { showAccount = true } label: {
                 Image(systemName: "person.crop.circle")
-                    .font(.system(size: 25))
-                    .foregroundStyle(Theme.muted)
+                    .font(CoachTokens.section)
+                    .foregroundStyle(CoachTokens.primary)
+                    .frame(width: CoachTokens.patientTarget, height: CoachTokens.patientTarget)
+                    .background(CoachTokens.surfaceMuted, in: Circle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Account")
         }
     }
 
@@ -54,25 +62,26 @@ struct PatientTodayView: View {
     }
 
     private var nextSteps: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionLabel(text: patient.actions.count == 1 ? "Your next step" : "Your next steps")
+        VStack(alignment: .leading, spacing: CoachTokens.space3) {
+            Text(patient.actions.count == 1 ? "Your next step" : "Your next steps")
+                .font(CoachTokens.section)
+                .accessibilityAddTraits(.isHeader)
             // At most two. A phone list of chores is not a care plan.
             ForEach(patient.actions.prefix(2)) { action in
-                Panel {
-                    VStack(alignment: .leading, spacing: 13) {
+                CoachCard {
+                    VStack(alignment: .leading, spacing: CoachTokens.space3) {
                         Text(action.patientText)
-                            .font(Theme.serif(18))
-                            .foregroundStyle(Theme.ink)
+                            .font(CoachTokens.patientBody)
                             .fixedSize(horizontal: false, vertical: true)
 
                         if let reward = action.reward, reward.allowed,
                            let itemName = reward.item, let value = reward.valueUsd {
-                            Divider().overlay(Theme.hairline)
-                            DataRow(key: "Covered for you", value: itemName)
-                            DataRow(key: "Value", value: "$\(Int(value))")
+                            Divider().overlay(CoachTokens.border)
+                            PatientDetailRow(key: "Covered for you", value: itemName)
+                            PatientDetailRow(key: "Value", value: "$\(Int(value))")
                         }
 
-                        Button("Schedule") {}.buttonStyle(PrimaryButtonStyle())
+                        Button("Schedule") {}.buttonStyle(CoachButtonStyle())
                     }
                 }
             }
@@ -80,20 +89,23 @@ struct PatientTodayView: View {
     }
 
     private var allClear: some View {
-        Panel {
-            VStack(alignment: .leading, spacing: 5) {
-                Text("Nothing due").font(Theme.serif(18)).foregroundStyle(Theme.green)
+        CoachCard(tint: VisitTokens.successBackground) {
+            VStack(alignment: .leading, spacing: CoachTokens.space1) {
+                Text("Nothing due")
+                    .font(CoachTokens.patientBody.weight(.semibold))
+                    .foregroundStyle(VisitTokens.success)
                 Text("Your care team will be in touch.")
-                    .font(Theme.label(13, .regular)).foregroundStyle(Theme.muted)
+                    .font(CoachTokens.patientBody)
+                    .foregroundStyle(CoachTokens.muted)
             }
         }
     }
 
     private var footer: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Divider().overlay(Theme.hairline)
-            DataRow(key: "Care team", value: "Decides your care")
-            DataRow(key: "This app", value: "Reminders only")
+        VStack(alignment: .leading, spacing: CoachTokens.space2) {
+            Divider().overlay(CoachTokens.border)
+            PatientDetailRow(key: "Care team", value: "Decides your care")
+            PatientDetailRow(key: "This app", value: "Reminders only")
         }
     }
 }

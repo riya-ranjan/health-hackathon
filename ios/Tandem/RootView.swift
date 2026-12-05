@@ -29,7 +29,7 @@ struct RootView: View {
                 WelcomeView(store: store, payload: payload)
             }
         }
-        .background(Theme.ground)
+        .background((providerFallback ? Theme.ground : CoachTokens.canvas).ignoresSafeArea())
     }
 }
 
@@ -49,21 +49,26 @@ struct PatientTabsView: View {
     var body: some View {
         if let patient {
             TabView {
-                PatientTodayView(patient: patient, payload: payload, store: store)
-                    .tabItem { Label("Today", systemImage: "checkmark.circle") }
-                CoachView(patient: patient)
-                    .tabItem { Label("Coach", systemImage: "bubble.left.and.bubble.right") }
-                LogReadingView(patient: patient)
-                    .tabItem { Label("Log", systemImage: "square.and.pencil") }
-                VisitsView(patientID: patient.id)
-                    .tabItem { Label("Visits", systemImage: "video") }
-                RewardsView(patient: patient, payload: payload)
-                    .tabItem { Label("Support", systemImage: "gift") }
+                Group {
+                    PatientTodayView(patient: patient, payload: payload, store: store)
+                        .tabItem { Label("Today", systemImage: "checkmark.circle") }
+                    CoachView(patient: patient)
+                        .tabItem { Label("Coach", systemImage: "bubble.left.and.bubble.right") }
+                    LogReadingView(patient: patient)
+                        .tabItem { Label("Log", systemImage: "square.and.pencil") }
+                    VisitsView(patientID: patient.id)
+                        .tabItem { Label("Visits", systemImage: "video") }
+                    RewardsView(patient: patient, payload: payload)
+                        .tabItem { Label("Support", systemImage: "gift") }
+                }
+                .toolbarBackground(CoachTokens.surface, for: .tabBar)
+                .toolbarBackground(.visible, for: .tabBar)
             }
-            .tint(Theme.ink)
+            .tint(CoachTokens.primary)
         } else {
             Text("No record linked")
-                .font(Theme.label(14)).foregroundStyle(Theme.muted)
+                .font(CoachTokens.patientBody)
+                .foregroundStyle(CoachTokens.muted)
         }
     }
 }
