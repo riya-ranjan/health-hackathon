@@ -30,15 +30,6 @@ enum Theme {
     static let patientTarget: CGFloat = 48
     static let patientWidth: CGFloat = 760
 
-    static func text(_ size: CGFloat, _ weight: PatientTypography.Weight = .regular,
-                     relativeTo style: Font.TextStyle = .body) -> Font {
-        PatientTypography.font(size, weight, relativeTo: style)
-    }
-
-    static func label(_ size: CGFloat, _ weight: PatientTypography.Weight = .medium) -> Font {
-        PatientTypography.font(size, weight, relativeTo: .subheadline)
-    }
-
     static func tint(for status: String) -> Color {
         switch status {
         case "gap":          return danger
@@ -72,24 +63,6 @@ extension Color {
     }
 }
 
-/// A hairline-bordered surface.
-struct Panel<Content: View>: View {
-    var padding = Theme.space4
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        content
-            .padding(padding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
-            .overlay {
-                RoundedRectangle(cornerRadius: Theme.cardRadius)
-                    .strokeBorder(Theme.hairline)
-                    .allowsHitTesting(false)
-            }
-    }
-}
-
 struct SectionLabel: View {
     let text: String
     var body: some View {
@@ -97,25 +70,6 @@ struct SectionLabel: View {
             .font(PatientTypography.section)
             .foregroundStyle(Theme.ink)
             .accessibilityAddTraits(.isHeader)
-    }
-}
-
-/// A key/value row.
-struct DataRow: View {
-    let key: String
-    let value: String
-    var valueColor: Color = Theme.ink
-    var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(key)
-                .font(PatientTypography.label)
-                .foregroundStyle(Theme.muted)
-            Spacer(minLength: Theme.space3)
-            Text(value)
-                .font(PatientTypography.body)
-                .foregroundStyle(valueColor)
-                .multilineTextAlignment(.trailing)
-        }
     }
 }
 

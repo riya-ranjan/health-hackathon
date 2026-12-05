@@ -14,88 +14,75 @@ struct RewardsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.space6) {
+            VStack(alignment: .leading, spacing: CoachTokens.space6) {
                 Text("Support")
-                    .font(PatientTypography.page)
-                    .foregroundStyle(Theme.ink)
+                    .font(CoachTokens.page)
                     .accessibilityAddTraits(.isHeader)
 
-                Panel {
-                    VStack(alignment: .leading, spacing: Theme.space3) {
-                        Text("Earned this year")
-                            .font(Theme.label(13, .regular))
-                            .foregroundStyle(Theme.muted)
-                        HStack(alignment: .firstTextBaseline, spacing: Theme.space1) {
-                            Text("$\(Int(used))").font(Theme.text(38, .semibold, relativeTo: .largeTitle))
-                            Text("of $\(Int(rules.annualCapUsdPerPatient))")
-                                .font(Theme.text(17)).foregroundStyle(Theme.muted)
+                VStack(alignment: .leading, spacing: CoachTokens.space3) {
+                    SectionLabel(text: "Support this year")
+                    CoachCard {
+                        VStack(alignment: .leading, spacing: CoachTokens.space3) {
+                            PatientDetailRow(key: "Earned", value: "$\(Int(used)) of $\(Int(rules.annualCapUsdPerPatient))")
+                            ProgressView(value: used, total: rules.annualCapUsdPerPatient)
+                                .tint(CoachTokens.primary)
+                                .accessibilityHidden(true)
+                            Divider().overlay(CoachTokens.border)
+                            PatientDetailRow(key: "Remaining", value: "$\(Int(remaining))")
                         }
-                        .foregroundStyle(Theme.ink)
-
-                        GeometryReader { geo in
-                            HStack(spacing: 0) {
-                                Rectangle().fill(Theme.green)
-                                    .frame(width: geo.size.width * (used / rules.annualCapUsdPerPatient))
-                                Rectangle().fill(Theme.hairline)
-                            }
-                        }
-                        .frame(height: 7)
-                        .clipShape(Capsule())
-
-                        DataRow(key: "Remaining", value: "$\(Int(remaining))")
                     }
                 }
 
                 earned
                 costSharing
 
-                VStack(alignment: .leading, spacing: Theme.space3) {
+                VStack(alignment: .leading, spacing: CoachTokens.space3) {
                     SectionLabel(text: "How this works")
-                    Panel {
-                        VStack(alignment: .leading, spacing: Theme.space2) {
-                            DataRow(key: "Form", value: "Items, not cash")
-                            DataRow(key: "Annual cap", value: "$\(Int(rules.annualCapUsdPerPatient))")
-                            DataRow(key: "Tied to", value: "Your care plan")
-                            DataRow(key: "Your choice of doctor", value: "Never a condition")
+                    CoachCard {
+                        VStack(alignment: .leading, spacing: CoachTokens.space3) {
+                            PatientDetailRow(key: "Form", value: "Items, not cash")
+                            PatientDetailRow(key: "Annual cap", value: "$\(Int(rules.annualCapUsdPerPatient))")
+                            PatientDetailRow(key: "Tied to", value: "Your care plan")
+                            PatientDetailRow(key: "Your choice of doctor", value: "Never a condition")
                         }
                     }
                 }
             }
-            .padding(Theme.space6)
-            .frame(maxWidth: Theme.patientWidth)
+            .padding(CoachTokens.space6)
+            .frame(maxWidth: CoachTokens.patientWidth)
             .frame(maxWidth: .infinity)
         }
-        .background(Theme.ground.ignoresSafeArea())
+        .foregroundStyle(CoachTokens.text)
+        .background(CoachTokens.canvas.ignoresSafeArea())
     }
 
     /// What a patient gets back in money, as opposed to in kind.
     private var costSharing: some View {
         let waiver = payload.costSharingWaiver
-        return VStack(alignment: .leading, spacing: Theme.space3) {
+        return VStack(alignment: .leading, spacing: CoachTokens.space3) {
             SectionLabel(text: "Money back")
-            Panel {
-                VStack(alignment: .leading, spacing: 11) {
+            CoachCard {
+                VStack(alignment: .leading, spacing: CoachTokens.space3) {
                     Text("Your share of the cost is waived")
-                        .font(Theme.text(17, .medium))
-                        .foregroundStyle(Theme.ink)
+                        .font(CoachTokens.patientBodyMedium)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Divider().overlay(Theme.hairline)
+                    Divider().overlay(CoachTokens.border)
 
-                    DataRow(key: "Applies to", value: "Copays and coinsurance")
-                    DataRow(key: "Annual cap",
-                            value: waiver.annualCapUsdPerPatient.map { "$\(Int($0))" } ?? "None")
-                    DataRow(key: "Paid as cash", value: waiver.cashAllowed ? "Yes" : "No")
+                    PatientDetailRow(key: "Applies to", value: "Copays and coinsurance")
+                    PatientDetailRow(key: "Annual cap",
+                                     value: waiver.annualCapUsdPerPatient.map { "$\(Int($0))" } ?? "None")
+                    PatientDetailRow(key: "Paid as cash", value: waiver.cashAllowed ? "Yes" : "No")
 
                     if !patient.costSharingRelief.available,
                        let reason = patient.costSharingRelief.reason {
                         Text(reason)
-                            .font(Theme.label(11, .regular))
-                            .foregroundStyle(Theme.muted)
+                            .font(CoachTokens.label)
+                            .foregroundStyle(CoachTokens.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
-                        DataRow(key: "Estimated this year",
-                                value: "$\(Int(patient.costSharingRelief.usd))")
+                        PatientDetailRow(key: "Estimated this year",
+                                         value: "$\(Int(patient.costSharingRelief.usd))")
                     }
                 }
             }
@@ -110,21 +97,16 @@ struct RewardsView: View {
             return (item, value, action.measureTitle)
         }
         if !offered.isEmpty {
-                VStack(alignment: .leading, spacing: Theme.space2) {
+            VStack(alignment: .leading, spacing: CoachTokens.space3) {
                 SectionLabel(text: "Available to you")
                 ForEach(Array(offered.enumerated()), id: \.offset) { _, entry in
-                    Panel {
-                        VStack(alignment: .leading, spacing: 11) {
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Text(entry.0)
-                                    .font(Theme.text(16, .medium))
-                                    .foregroundStyle(Theme.ink)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                Spacer(minLength: 6)
-                                Text("$\(Int(entry.1))")
-                                    .font(Theme.text(17, .semibold))
-                                    .foregroundStyle(Theme.ink)
-                            }
+                    CoachCard {
+                        VStack(alignment: .leading, spacing: CoachTokens.space3) {
+                            Text(entry.0)
+                                .font(CoachTokens.patientBodyMedium)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Divider().overlay(CoachTokens.border)
+                            PatientDetailRow(key: "Value", value: "$\(Int(entry.1))")
                             Button("Request") {}.buttonStyle(CoachButtonStyle(primary: false))
                         }
                     }
