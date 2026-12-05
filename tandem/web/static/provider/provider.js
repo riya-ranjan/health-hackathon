@@ -1,6 +1,6 @@
 import { loadPanel } from "./panel-data.js";
 
-const main = document.querySelector("#main");
+const main = document.querySelector("#panel-content");
 const statusLabels = {
   gap: "Open gap",
   met: "Met",
@@ -62,10 +62,9 @@ function patientSection(title, ...children) {
   return node("section", "provider-section", node("h3", "", title), ...children);
 }
 
-function pageHeader(kicker, title, description, action) {
+function pageHeader(kicker, title) {
   return node("div", "provider-page-header",
-    node("div", "", node("p", "provider-kicker", kicker), node("h1", "", title),
-      node("p", "care-muted", description)), action);
+    node("div", "", node("p", "provider-kicker", kicker), node("h1", "", title)));
 }
 
 function performanceCard(measure, perf) {
@@ -139,12 +138,9 @@ function renderPanel(payload) {
     .sort((a, b) => Number(b.high_priority) - Number(a.high_priority) || a.id.localeCompare(b.id))
     .map(measure => performanceCard(measure, performance[measure.id]));
   const adjustment = data.adjustments;
-  const search = node("input", "provider-search");
-  search.type = "search";
-  search.placeholder = "Search patients or diagnoses";
-  search.setAttribute("aria-label", search.placeholder);
+  const search = document.querySelector(".ehr-search");
   const body = node("tbody", "");
-  const list = node("div", "provider-list-scroll", node("table", "provider-worklist",
+  const list = node("div", "provider-list-scroll", node("table", "ehr-table provider-worklist",
     node("thead", "", node("tr", "", ...["#", "Patient", "Priority gap", "Control targets / ACCESS",
       "Next recommended action", "Draft approval"].map(label => node("th", "", label)))), body));
   const empty = node("p", "provider-empty", "No patients match this view.");
@@ -170,8 +166,7 @@ function renderPanel(payload) {
   });
   search.addEventListener("input", updateList);
   const accessSummary = node("section", "provider-access-summary",
-    node("div", "", node("h2", "", "CMS ACCESS benchmark"),
-      node("p", "provider-meta", "Modeled outcomes only · not a payment determination")),
+    node("h2", "", "CMS ACCESS benchmark"),
     ...payload.accessSummary.map(perf =>
       node("div", "provider-access-stat",
         perf.source ? link(perf.name, perf.source) : node("span", "", perf.name),
@@ -179,15 +174,12 @@ function renderPanel(payload) {
         node("small", "", `modeled met · ${perf.unverifiable} unverifiable`))));
 
   main.replaceChildren(
-    node("div", "provider-toolbar", search, badge("Synthetic demo")),
-    pageHeader("Population health", "Clinician panel",
-      `${data.patients_alive} patients · ${open} open gaps · ${worklist.length} on worklist`,
-      node("div", "provider-badges",
-        badge("Panel management · Not for time-critical decisions"),
-        badge(`Measurement year ${payload.measurement_year}`))),
+    pageHeader("Population health", "Clinician panel"),
     accessSummary,
     node("section", "provider-queue", tabs, list, empty,
-      node("div", "provider-queue-footer", count, node("span", "provider-meta", "Drafts only · nothing is sent"))),
+      node("div", "provider-queue-footer", count,
+        node("span", "provider-meta", `${data.patients_alive} in panel · ${open} open gaps · MY ${payload.measurement_year}`),
+        node("span", "provider-meta", "Drafts only · nothing is sent"))),
     detail, live,
     node("details", "provider-performance", node("summary", "", "All measure performance"),
       node("div", "provider-scorecards", ...scorecards),
@@ -351,7 +343,6 @@ function renderPatient(detail, payload, patient, refresh) {
       ...(plans.length ? plans.map(action => planCard(action, payload.measures[action.measure], refresh))
         : [node("p", "care-card", "No care plans to review.")])),
     patientSection("Control targets and CMS ACCESS benchmarks",
-      node("p", "provider-meta", "Control-target distance reflects recorded values, not reimbursement eligibility. Approval does not change a benchmark."),
       ...(benchmarks.length ? benchmarks.map(benchmark =>
         node("article", "care-card provider-card",
           benchmark.cbp ? node("p", "", node("strong", "",

@@ -36,10 +36,21 @@ def test_clinician_panel_serves_payload_and_provider_pages(tmp_path):
             for route in ("/provider", "/provider/patients/demo-id"):
                 with urlopen(base + route, timeout=5) as response:
                     assert b"/static/provider/provider.js" in response.read()
+            for route in ("/", "/provider", "/provider/patients/demo-id", "/clinician",
+                          "/clinician/patients/demo-id/prep"):
+                with urlopen(base + route, timeout=5) as response:
+                    page = response.read()
+                    assert b"/static/ehr.css" in page
+                    assert b"data-ehr-sidebar" in page
+                    assert b"data-ehr-demo" in page
             with urlopen(base + "/static/provider/provider.js", timeout=5) as response:
                 assert b"./panel-data.js" in response.read()
             with urlopen(base + "/static/provider/panel-data.js", timeout=5) as response:
                 assert b"/api/panel" in response.read()
+            for subset in ("latin", "latin-ext"):
+                with urlopen(base + f"/static/fonts/ibm-plex-sans-{subset}.woff2", timeout=5) as response:
+                    assert response.headers.get_content_type() == "font/woff2"
+                    assert response.read(4) == b"wOF2"
         finally:
             server.shutdown()
             thread.join()

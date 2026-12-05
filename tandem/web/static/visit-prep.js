@@ -1,9 +1,11 @@
 (() => {
   "use strict";
-  const main = document.querySelector("#main");
+  const main = document.querySelector("#prep-content");
+  const search = document.querySelector(".ehr-search");
   const page = location.pathname.match(/^\/clinician\/patients\/([^/]+)\/prep\/?$/);
   const patientId = page ? decodeURIComponent(page[1]) : null;
   const query = new URLSearchParams(location.search);
+  if (!patientId) search.value = query.get("search") ?? "";
   let period = [7, 30, 90].includes(Number(query.get("period"))) ? Number(query.get("period")) : 30;
   const visitId = query.get("appointmentId");
   let lastRender = "", requestId = 0;
@@ -55,26 +57,43 @@
   }
   function queue(appointments, patients) {
     const byId = new Map(patients.map(patient => [patient.id, patient]));
+    const tbody = el("tbody");
+    const count = meta("");
+    count.setAttribute("role", "status");
+    const empty = el("p", "prep-empty", appointments.length
+      ? "No appointments match your search."
+      : "No upcoming appointments. Schedule a mock visit in the iPhone app.");
     const rows = appointments.map(appointment => {
       const patient = byId.get(appointment.patientId);
-      return el("article", "prep-queue-row",
-        el("div", "", el("h3", "prep-card-title", patient?.name ?? "Unknown patient"),
-          meta(patient ? "Age " + patient.age : "")),
-        el("div", "", text(appointmentTime(appointment)),
-          meta(appointment.providerName + " · " + statusLabel(appointment.visitType)
-            + " · " + statusLabel(appointment.status)),
-          el("div", "prep-row",
-            badge(appointment.source === "mock_seed" ? "Mock appointment" : "iOS mock scheduling"),
-            reviewBadge(appointment.clinicianReviewStatus))),
-        link("Open visit prep", visitUrl(appointment.patientId, appointment.id), "care-button care-button--secondary"));
+      const name = patient?.name ?? "Unknown patient";
+      const time = appointmentTime(appointment);
+      const href = visitUrl(appointment.patientId, appointment.id);
+      const row = el("tr", "",
+        el("td", "", link(name, href, "prep-patient-link"), patient ? meta("Age " + patient.age) : null),
+        el("td", "", time, meta(appointment.providerName)),
+        el("td", "", statusLabel(appointment.visitType) + " · " + statusLabel(appointment.status),
+          meta(appointment.source === "mock_seed" ? "Mock appointment" : "iOS mock scheduling")),
+        el("td", "", reviewBadge(appointment.clinicianReviewStatus)),
+        el("td", "", link("Open visit prep", href, "care-button care-button--secondary")));
+      return { row, text: [name, time, appointment.providerName, appointment.visitType, appointment.status].join(" ").toLowerCase() };
     });
+    const table = el("table", "ehr-table prep-queue-table",
+      el("thead", "", el("tr", "", ["Patient", "Appointment", "Visit", "Review", "Action"].map(label => el("th", "", label)))),
+      tbody);
+    search.oninput = () => {
+      const term = search.value.trim().toLowerCase();
+      const visible = rows.filter(item => item.text.includes(term));
+      tbody.replaceChildren(...visible.map(item => item.row));
+      empty.hidden = visible.length > 0;
+      table.hidden = !visible.length;
+      count.textContent = visible.length + " of " + rows.length + " upcoming appointments";
+    };
+    search.oninput();
     return el("div", "prep-page",
       el("section", "", el("p", "prep-kicker", "Clinician workspace"),
-        el("h1", "prep-title", "Appointment prep queue"),
-        meta("Upcoming virtual visits · Panel management, not for time-critical decisions")),
-      el("section", "prep-stack care-card", el("h2", "prep-card-title", "Upcoming appointments"),
-        el("div", "prep-queue", rows.length ? rows : text("No upcoming appointments. Schedule a mock visit in the iPhone app."))),
-      meta("Synthetic patients and mock integrations only. Scheduling and coaching updates from the demo iPhone app appear here automatically."));
+        el("h1", "prep-title", "Appointment prep queue")),
+      el("section", "prep-queue", el("h2", "prep-queue-heading", "Upcoming appointments"),
+        el("div", "prep-table-scroll", table), empty, el("div", "prep-queue-footer", count)));
   }
 
   function reviewBadge(status) {
@@ -362,7 +381,6 @@
             meta(appointment.source === "mock_seed" ? "Mock virtual visit" : "Virtual visit · iOS mock scheduling"))
           : meta("No upcoming appointment on file.")),
         reviewControl(brief)),
-      meta("Panel management, not for time-critical decisions. Synthetic data only."),
       filter(),
       el("div", "prep-two", priorities(brief), questionnaire(appointment, brief.metrics)),
       el("section", "prep-stack", el("h2", "prep-section-title", "Longitudinal observations"),
@@ -388,7 +406,7 @@
   });
 
   async function refresh({poll = false, focusPeriod} = {}) {
-    if (poll && main.contains(document.activeElement)) return;
+    if (poll && (main.contains(document.activeElement) || document.activeElement === search)) return;
     const expected = ++requestId;
     try {
       const params = new URLSearchParams({period});
@@ -397,7 +415,8 @@
         ? await json("/api/brief/" + encodeURIComponent(patientId) + "?" + params)
         : await Promise.all([json("/api/appointments?upcoming=1"), json("/api/patients")]);
       const snapshot = JSON.stringify(data);
-      if (expected !== requestId || (poll && (snapshot === lastRender || main.contains(document.activeElement)))) return;
+      if (expected !== requestId || (poll && (snapshot === lastRender || main.contains(document.activeElement)
+        || document.activeElement === search))) return;
       lastRender = snapshot;
       main.replaceChildren(patientId ? briefPage(data) : queue(...data));
       if (patientId) document.title = data.patient.name + " · Visit prep · Tandem";

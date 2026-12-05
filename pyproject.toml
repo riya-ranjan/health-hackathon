@@ -20,4 +20,4 @@ build-backend = "setuptools.build_meta"
 include = ["tandem*"]
 
 [tool.setuptools.package-data]
-"tandem.web" = ["static/*.css", "static/*.js", "static/*.html", "static/provider/*"]
+"tandem.web" = ["static/*.css", "static/*.js", "static/*.html", "static/provider/*", "static/fonts/*"]
