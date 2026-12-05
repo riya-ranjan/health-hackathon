@@ -61,8 +61,14 @@ def active_appointments(appointments: list[dict], as_of: date) -> list[dict]:
 def summarize_visit(facts: PatientFacts, patient: dict, measures: dict, records: dict, as_of: date,
                     *, period: int = 30, appointment_id: str | None = None) -> dict:
     first_day = as_of - timedelta(days=period - 1)
+    coach = max((item for item in records["coachingSessions"]
+                 if item["patientId"] == facts.id and _day(item["updatedAt"]) <= as_of),
+                key=lambda item: (item["source"] != "mock_seed", _instant(item["updatedAt"])),
+                default=None)
     observations = _panel_bp(facts) + [
         item for item in records["observations"] if item["patientId"] == facts.id
+        and not (coach and coach["source"] != "mock_seed"
+                 and item.get("coaching") and item.get("integrationSource") == "mock_seed")
     ]
     observations = [
         item for item in observations if _day(item["observedAt"]) <= as_of
@@ -83,7 +89,6 @@ def summarize_visit(facts: PatientFacts, patient: dict, measures: dict, records:
     if appointment_id is not None and selected is None:
         raise LookupError("Upcoming appointment not found for this patient")
     appointment = selected or (appointments[0] if appointments else None)
-    coach = next((item for item in records["coachingSessions"] if item["patientId"] == facts.id), None)
     matching = {item["metric"] for item in recent if _has_data(item)}
     return {
         "patientId": facts.id, "patient": {key: patient[key] for key in ("id", "name", "age", "sex")},

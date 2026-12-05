@@ -133,17 +133,22 @@
           badge(item.status === "gap" ? "Open measure gap" : "Unverifiable", "warning")),
         meta(programs || item.id), text(item.reason), detail);
     });
-    const escalations = (brief.coaching?.escalations ?? []).map(item =>
-      el("div", "prep-issue", badge("Mock AI escalation · verify", "warning"),
-        text(item.reason), meta(when(item.recorded_at))));
+    const escalations = brief.coaching?.escalations ?? [];
     const flagged = brief.metrics.filter(item => item.flag === "escalate").map(item =>
       el("div", "prep-issue", badge("Mock AI flag · verify", "warning"),
         text(item.context || metrics[item.metric]), meta(when(item.observedAt)),
         link("Open flagged observation", observationHref(item.id))));
+    const coachReview = escalations.length || flagged.length
+      ? el("div", "prep-card-note",
+          badge("Mock AI escalation · verify", "warning"),
+          escalations.length ? el("ul", "", escalations.map(item =>
+            el("li", "", text(item.reason), meta(when(item.recorded_at))))) : null,
+          flagged.length ? el("details", "prep-detail", el("summary", "",
+            "Flagged observations (" + flagged.length + ")"), flagged) : null)
+      : null;
     return card("Clinical review priorities",
-      rows.length || escalations.length || flagged.length
-        ? [rows, escalations, flagged].flat()
-        : meta("No open or unverifiable measures or coaching flags in this snapshot."),
+      coachReview,
+      rows.length ? rows : meta("No open or unverifiable quality measures in this snapshot."),
       meta("Review with the patient. These are not diagnoses, urgent alerts, or treatment instructions."));
   }
 
@@ -205,7 +210,8 @@
   function chart(rows, lines, unit, title) {
     const pointsByLine = lines.map(line => ({
       ...line,
-      samples: rows.filter(item => item.confirmationStatus === "confirmed")
+      samples: rows.filter(item => line.unconfirmed
+        ? item.confirmationStatus === "unconfirmed" : item.confirmationStatus === "confirmed")
         .map(item => [Date.parse(item.observedAt), line.value(item)])
         .filter(([at, number]) => Number.isFinite(at) && Number.isFinite(number))
         .sort(([a], [b]) => a - b),
@@ -233,8 +239,8 @@
     const formatDate = at => new Date(at).toLocaleDateString("en-US", {month: "short", day: "numeric", timeZone: "UTC"});
     image.append(svg("text", {x: 45, y: 128}, formatDate(minTime)),
       svg("text", {x: 395, y: 128, "text-anchor": "end"}, formatDate(maxTime)));
-    pointsByLine.forEach(({samples, shape, color}) => {
-      image.append(svg("polyline", {
+    pointsByLine.forEach(({samples, shape, color, unconfirmed}) => {
+      if (!unconfirmed) image.append(svg("polyline", {
         points: samples.map(([at, number]) => x(at) + "," + y(number)).join(" "),
         stroke: color, "stroke-dasharray": shape === "square" ? "5 4" : "",
       }));
@@ -243,7 +249,7 @@
         : svg("circle", {cx: x(at), cy: y(number), r: 3, fill: color})));
     });
     return el("figure", "prep-chart", image,
-      el("figcaption", "prep-meta", pointsByLine.map(line => line.label).join(" · ") + " · Confirmed records only"));
+      el("figcaption", "prep-meta", pointsByLine.map(line => line.label).join(" · ")));
   }
 
   function metricCard(brief, metric) {
@@ -264,7 +270,7 @@
     const sections = Array.from(grouped, ([label, list]) => {
       const first = list.find(hasReading);
       let displayValue = first ? value(first) ?? first.context : null;
-      let graph = null;
+      let graph = null, doseCounts = null;
       if (metric === "bp") {
         if (first && label === "Clinic · EHR") {
           const sameDay = list.filter(item => item.observedAt === first.observedAt);
@@ -277,19 +283,27 @@
           displayValue = "Systolic " + component("systolic") + " · Diastolic " + component("diastolic") + " mmHg";
         }
         graph = chart(list, [
-          {value: item => item.value?.systolic, label: "Systolic (circles)", color: "var(--color-primary)"},
-          {value: item => item.value?.diastolic, label: "Diastolic (squares)", shape: "square", color: "var(--color-text-muted)"},
+          {value: item => item.value?.systolic, label: "Confirmed systolic (circles)", color: "var(--color-primary)"},
+          {value: item => item.value?.diastolic, label: "Confirmed diastolic (squares)", shape: "square", color: "var(--color-text-muted)"},
         ], "mmHg", "Blood pressure from " + label);
       } else if (metric === "activity") {
         graph = chart(list.filter(item => item.unit === "min"), [
-          {value: item => item.value, label: "Activity minutes", color: "var(--color-primary)"},
+          {value: item => item.value, label: "Confirmed activity (circles)", color: "var(--color-primary)"},
+          {value: item => item.value, label: "Unconfirmed activity reports (squares)", shape: "square",
+            color: "var(--color-text-muted)", unconfirmed: true},
         ], "min", "Physical activity minutes from " + label);
+      } else if (metric === "medication") {
+        const reported = list.map(item => typeof item.value === "string" ? item.value : item.value?.status);
+        const counts = ["taken", "missed", "unknown"].map(status => [status, reported.filter(value => value === status).length]);
+        const summary = counts.filter(([, count]) => count > 0).map(([status, count]) => count + " " + status);
+        if (summary.length) doseCounts = text("Reported in this window: " + summary.join(" · "));
       }
       return el("div", "prep-metric-source", el("strong", "", label),
         first ? el("p", "prep-metric-values", displayValue) : meta("No usable data in this window."),
         first ? meta(when(first.observedAt) + (first.confirmationStatus !== "confirmed" ? " · Unconfirmed" : "")
           + (first.integrationSource === "mock_seed" ? " · Mock sample" : "")) : null,
         graph,
+        doseCounts,
         list.length ? el("details", "prep-detail",
           el("summary", "", "Supporting observations (" + list.length + ")"), list.map(reading)) : null);
     });
@@ -319,7 +333,8 @@
     const goals = card("Care-plan goals",
       meta("No clinician-approved care plan connected."),
       (session?.goals ?? []).map(goal => el("div", "prep-issue", badge("Mock coaching goal · not clinician-approved"),
-        text(goal.category + ": " + goal.target), meta(goal.progress || "No progress recorded"))));
+        text(goal.category + ": " + (goal.target ?? "Target not set")),
+        meta(goal.progress == null ? "No progress recorded" : "Progress: " + goal.progress))));
     return [draft, goals];
   }
 
@@ -352,7 +367,10 @@
       el("div", "prep-two", priorities(brief), questionnaire(appointment, brief.metrics)),
       el("section", "prep-stack", el("h2", "prep-section-title", "Longitudinal observations"),
         meta("Missing data is not zero. Recorded reports and mock AI drafts are shown separately."),
-        el("div", "prep-two", Object.keys(metrics).map(metric => metricCard(brief, metric)))),
+        el("div", "prep-two", metricCard(brief, "bp"),
+          el("div", "prep-stack", metricCard(brief, "activity"), metricCard(brief, "medication"),
+            metricCard(brief, "symptom"))),
+        el("div", "prep-two", ["lifestyle", "nutrition", "sleep", "mood"].map(metric => metricCard(brief, metric)))),
       el("div", "prep-two", coaching(brief)), clinicianNotes(brief));
   }
 

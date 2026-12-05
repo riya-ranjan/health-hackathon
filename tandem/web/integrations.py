@@ -116,10 +116,13 @@ def adapt_coach(document: dict, *, mock_seed: bool = False) -> dict:
     summary = document.get("summary")
     if summary is not None and not isinstance(summary, str):
         raise ValueError("Coaching summary must be text")
-    goals = records(document, "goals", optional=True)
-    for goal in goals:
+    goals = []
+    for goal in records(document, "goals", optional=True):
         required(goal, "category")
-        required(goal, "target")
+        target = goal.get("target")
+        if target is not None and not numeric(target) and not isinstance(target, str):
+            raise ValueError("Coaching goal target must be a number, text or null")
+        goals.append({**goal, "target": (target.strip() or None) if isinstance(target, str) else target})
     escalations = records(document, "escalations", optional=True)
     for escalation in escalations:
         timestamp(escalation["recorded_at"])
@@ -130,30 +133,35 @@ def adapt_coach(document: dict, *, mock_seed: bool = False) -> dict:
         metric = COACH_METRICS[item["category"]]
         recorded = item["recorded_at"]
         timestamp(recorded)
-        value = item["value"]
-        if (value is not None and not numeric(value)) or not isinstance(item["text"], str):
-            raise ValueError("Expected a nullable number and text in the coaching observation")
+        value = item.get("value")
+        text = item.get("text")
+        unit = item.get("unit")
+        medication_status = metric == "medication" and value in ("taken", "missed", "unknown")
+        if ((value is not None and not numeric(value) and not medication_status)
+                or (text is not None and not isinstance(text, str))
+                or (unit is not None and not isinstance(unit, str))):
+            raise ValueError("Invalid coaching observation value, unit or text")
         if metric == "bp":
             diastolic = item.get("value2")
             if diastolic is not None and not numeric(diastolic):
                 raise ValueError("Diastolic BP must be numeric or null")
-            if (value is not None or diastolic is not None) and item["unit"] != "mmHg":
+            if (value is not None or diastolic is not None) and unit != "mmHg":
                 raise ValueError("Coaching BP values must be in mmHg")
             value = {"systolic": value, "diastolic": diastolic}
         observations.append({
             "id": required(item, "id"), "patientId": patient_id, "metric": metric, "value": value,
-            "unit": item["unit"], "observedAt": item.get("observed_at") or recorded,
+            "unit": unit, "observedAt": item.get("observed_at") or recorded,
             "recordedAt": recorded, "source": "patient_report",
             "confirmationStatus": "confirmed" if item.get("confirmation_status") == "confirmed"
             else "unconfirmed",
-            "context": item["text"], "integrationSource": integration_source,
+            "context": text, "integrationSource": integration_source,
             "coaching": True, "flag": item["flag"], "messageRef": item.get("message_ref"),
         })
         timestamp(observations[-1]["observedAt"])
     return {
         "observations": observations,
         "coachingSessions": [{
-            "id": f"coach:{patient_id}", "patientId": patient_id,
+            "id": f"{integration_source}:coach:{patient_id}", "patientId": patient_id,
             "updatedAt": generated, "summary": summary,
             "linkedObservationIds": [item["id"] for item in observations],
             "goals": goals, "escalations": escalations,

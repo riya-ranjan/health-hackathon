@@ -18,7 +18,7 @@ def seed_records(patient_ids: list[str], as_of: date) -> dict:
         questionnaire_id = f"demo-questionnaire:{patient_id}"
         visits["appointments"].append({
             "id": visit_id, "patientId": patient_id, "providerId": "demo-clinician",
-            "startAt": at(index + 1, 15), "endAt": at(index + 1, 15, 30),
+            "startAt": at(index, 20), "endAt": at(index, 20, 30),
             "timezone": "America/New_York", "status": "scheduled", "visitType": "video",
             "questionnaireId": questionnaire_id if index == 0 else None, "updatedAt": at(0),
         })

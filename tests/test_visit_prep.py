@@ -1,6 +1,8 @@
 import json
 from datetime import date
 from http.server import ThreadingHTTPServer
+from pathlib import Path
+from shutil import copyfile
 from threading import Thread
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -11,7 +13,7 @@ from tandem.fhir import Obs, PatientFacts
 from tandem.web.server import ClinicianApp, handler_for
 
 AS_OF = date(2026, 12, 5)
-PATIENT_ID = "sample-1"
+PATIENT_ID = "dd1b90e8-cd5d-474e-d66a-e7b4f89f8977"
 
 
 @pytest.fixture
@@ -27,7 +29,9 @@ def web(tmp_path):
             Obs("8462-4", "2026-11-10", 95, "mmHg", "ehr"),
         ],
     )
-    app = ClinicianApp([patient], AS_OF, tmp_path)
+    other = PatientFacts("867dd685-52f3-ac4b-990d-e3feb97c506e",
+                         "Second Sample Patient", "1958-01-01", "male")
+    app = ClinicianApp([patient, other], AS_OF, tmp_path)
     with ThreadingHTTPServer(("127.0.0.1", 0), handler_for(app)) as server:
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
@@ -148,3 +152,46 @@ def test_imports_runtime_exports_after_startup_and_rejects_bad_sources(web):
         request("/api/ingest/coach", document)
     assert error.value.code == 400
     assert request(brief_path)["coaching"]["source"] == "ai_coach_mock"
+
+
+def test_ios_sample_exports_appear_together_in_the_brief(web):
+    request, _, _ = web
+    resources = Path(__file__).resolve().parents[1] / "ios/Tandem"
+    document = json.loads((resources / "Coach/coach-observations-sample.json").read_text())
+    assert request("/api/ingest/coach", document) == {
+        "ok": True, "count": len(document["observations"]) + 1,
+    }
+    visits = json.loads((resources / "Visits/visits-sample.json").read_text())
+    assert request("/api/ingest/visits", visits) == {"ok": True, "count": 3}
+    appointment = next(item for item in visits["appointments"] if item["patientId"] == PATIENT_ID)
+    brief = request(f"/api/brief/{PATIENT_ID}?appointmentId={appointment['id']}")
+    assert brief["appointment"]["questionnaire"]["id"] == appointment["questionnaireId"]
+    assert brief["aiDraftSummary"] == document["summary"]
+    assert brief["coaching"]["goals"][0]["progress"] == 25
+    assert brief["coaching"]["escalations"] == document["escalations"]
+    coach_rows = [item for item in brief["metrics"] if item.get("coaching")]
+    assert {item["integrationSource"] for item in coach_rows} == {"ai_coach_mock"}
+    assert any(item["metric"] == "medication" and item["value"] == "missed" for item in coach_rows)
+
+
+def test_actual_coach_sample_imports_at_startup_without_warning(web, caplog):
+    request, app, root = web
+    sample = Path(__file__).resolve().parents[1] / "ios/Tandem/Coach/coach-observations-sample.json"
+    startup_root = root / "startup"
+    destination = startup_root / "ios/Tandem/Coach" / sample.name
+    destination.parent.mkdir(parents=True)
+    copyfile(sample, destination)
+
+    started = ClinicianApp(list(app.panels.values()), AS_OF, startup_root)
+
+    assert not caplog.records
+    brief = started.brief(PATIENT_ID, 30, None)
+    assert brief["aiDraftSummary"] == json.loads(sample.read_text())["summary"]
+    assert brief["coaching"]["goals"][0]["target"] == 30
+
+    document = coach_document()
+    document["goals"] = [{"category": "Walking"}, {"category": "Activity", "target": " "},
+                         {"category": "Sleep", "target": None}]
+    request("/api/ingest/coach", document)
+    brief = request(f"/api/brief/{PATIENT_ID}")
+    assert [goal["target"] for goal in brief["coaching"]["goals"]] == [None, None, None]
