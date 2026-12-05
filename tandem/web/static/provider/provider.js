@@ -1,3 +1,5 @@
+import { loadPanel } from "./panel-data.js";
+
 const main = document.querySelector("#main");
 const statusLabels = {
   gap: "Open gap",
@@ -16,7 +18,6 @@ const stepKinds = {
   device_ship: "Device",
   patient_message: "Message",
 };
-const approvedSteps = new Set();
 
 function node(tag, className, ...children) {
   const element = document.createElement(tag);
@@ -92,51 +93,10 @@ function patientPath(id) {
   return `/provider/patients/${encodeURIComponent(id)}`;
 }
 
-const accessUnits = { CBP: "mmHg", HBD: "percentage points", LDL: "mg/dL", WEIGHT: "BMI points" };
-
-function isAccessMeasure(measure) {
-  return Boolean(measure.programs.access) || ["CBP", "HBD"].includes(measure.id);
-}
-
-function accessBenchmark(result, measure) {
-  if (!result || ["not_eligible", "excluded"].includes(result.status)) return null;
-  const { detail, measure_id: id, status } = result;
-  const distance = detail?.distance_to_target;
-  let label;
-  if (Number.isFinite(distance)) {
-    const units = accessUnits[id] ?? "units";
-    label = distance > 0 ? `${distance} ${units} above control target`
-      : distance === 0 ? "At control cutoff (target is below)" : `${-distance} ${units} below control target`;
-  } else if (measure.programs.access && status === "met") {
-    label = "Benchmark met in model";
-  } else {
-    label = "Unverifiable from available ACCESS data";
-  }
-  return { label, source: measure.sources.find(url => url.includes("access-payments-amts-perf-targets")) };
-}
-
-function patientBenchmarks(patient, measures) {
-  return patient.measures.filter(result => isAccessMeasure(measures[result.measure_id]))
-    .map(result => [result, measures[result.measure_id], accessBenchmark(result, measures[result.measure_id])])
-    .filter(([, , benchmark]) => benchmark);
-}
-
-function actionKey(patientId, action, step, index) {
-  return JSON.stringify([patientId, action.measure, step.kind, step.label, index]);
-}
-
-function patientApprovals(patient) {
-  return patient.actions.flatMap(action => (action.fulfillment?.steps ?? []).flatMap((step, index) =>
-    step.status === "awaiting_clinician" ? [{ step, key: actionKey(patient.id, action, step, index) }] : []));
-}
-
-function approveButton(label, keys, refresh) {
+function approveButton(label, onApprove) {
   const button = node("button", "care-button provider-approve", label);
   button.type = "button";
-  button.addEventListener("click", () => {
-    keys.forEach(key => approvedSteps.add(key));
-    refresh();
-  });
+  button.addEventListener("click", onApprove);
   return button;
 }
 
@@ -147,22 +107,24 @@ function worklistItem(item, index, payload, refresh) {
     .filter(value => value != null).join(" · ");
   const patientLink = link(item.name, patientPath(item.patient_id), "provider-patient-link");
   patientLink.dataset.patient = item.patient_id;
-  const pending = patientApprovals(patient).filter(({ key }) => !approvedSteps.has(key));
+  const { pending, hasDrafts } = payload.recommendations(patient.id);
   const suggested = pending[0];
-  const benchmarks = patientBenchmarks(patient, payload.measures);
-  const available = benchmarks.find(([, , benchmark]) => !benchmark.label.startsWith("Unverifiable"));
-  const benchmark = available ?? benchmarks[0];
-  const approve = suggested ? approveButton("Approve", [suggested.key], refresh) : null;
-  approve?.setAttribute("aria-label", `Approve ${suggested.step.label} for ${item.name}`);
+  const benchmarks = payload.benchmarks(patient.id);
+  const benchmark = benchmarks.find(result => result.id === item.top_measure && (result.available || result.cbp))
+    ?? benchmarks.find(result => result.available) ?? benchmarks[0];
+  const approve = suggested ? approveButton("Approve", () => refresh([suggested.key])) : null;
+  approve?.setAttribute("aria-label", `Approve ${suggested.label} for ${item.name}`);
   const row = node("tr", "provider-row", node("td", "provider-rank", String(index + 1)),
     node("td", "", patientLink, node("small", "", demographics)),
     node("td", "", badge(measure.short_title, item.top_status),
       node("small", "", item.value ?? statusLabels[item.top_status])),
-    node("td", "", benchmark ? node("div", "", benchmark[2].label, node("small", "", benchmark[1].short_title))
+    node("td", "", benchmark ? node("div", "",
+      benchmark.cbp ? node("div", "", node("strong", "", "HEDIS CBP: "), benchmark.cbp) : null,
+      node("small", "", `${benchmark.name}: ${benchmark.label}`))
       : node("small", "", "No applicable benchmark")),
-    node("td", "", suggested ? node("div", "", suggested.step.label,
+    node("td", "", suggested ? node("div", "", suggested.label,
       node("small", "", `${pending.length} awaiting sign-off`)) :
-      node("small", "", patientApprovals(patient).length ? "Drafts approved" : "No draft to approve")),
+      node("small", "", hasDrafts ? "Drafts approved" : "No draft to approve")),
     node("td", "", approve));
   row.dataset.patient = item.patient_id;
   row.dataset.search = [item.name, ...patient.conditions].join(" ").toLowerCase();
@@ -183,7 +145,7 @@ function renderPanel(payload) {
   search.setAttribute("aria-label", search.placeholder);
   const body = node("tbody", "");
   const list = node("div", "provider-list-scroll", node("table", "provider-worklist",
-    node("thead", "", node("tr", "", ...["#", "Patient", "Priority gap", "ACCESS benchmark",
+    node("thead", "", node("tr", "", ...["#", "Patient", "Priority gap", "Control targets / ACCESS",
       "Next recommended action", "Draft approval"].map(label => node("th", "", label)))), body));
   const empty = node("p", "provider-empty", "No patients match this view.");
   const count = node("p", "provider-meta");
@@ -207,18 +169,14 @@ function renderPanel(payload) {
     tabs.append(button);
   });
   search.addEventListener("input", updateList);
-  const accessCards = Object.values(measures).filter(measure => measure.programs.access);
   const accessSummary = node("section", "provider-access-summary",
     node("div", "", node("h2", "", "CMS ACCESS benchmark"),
       node("p", "provider-meta", "Modeled outcomes only · not a payment determination")),
-    ...accessCards.map(measure => {
-      const perf = performance[measure.id];
-      const source = measure.sources.find(url => url.includes("access-payments-amts-perf-targets"));
-      return node("div", "provider-access-stat",
-        link(measure.programs.access, source),
+    ...payload.accessSummary.map(perf =>
+      node("div", "provider-access-stat",
+        perf.source ? link(perf.name, perf.source) : node("span", "", perf.name),
         node("strong", "", `${perf.met} / ${perf.denominator}`),
-        node("small", "", `modeled met · ${perf.unverifiable} unverifiable`));
-    }));
+        node("small", "", `modeled met · ${perf.unverifiable} unverifiable`))));
 
   main.replaceChildren(
     node("div", "provider-toolbar", search, badge("Synthetic demo")),
@@ -259,7 +217,7 @@ function renderPanel(payload) {
     updateList();
     const id = selectedPatientId();
     if (id && Object.hasOwn(payload.patients, id)) {
-      renderPatient(detail, payload, payload.patients[id], refreshApprovals);
+      renderPatient(detail, payload, payload.patients[id], keys => refreshApprovals(id, keys));
       if (focus) detail.querySelector("h2").focus();
     } else {
       document.title = "Clinician panel · Tandem";
@@ -278,10 +236,9 @@ function renderPanel(payload) {
     const query = search.value.trim().toLowerCase();
     const id = selectedPatientId();
     const rows = worklist.flatMap((item, i) => {
-      if (activeFilter === 1 && !patientApprovals(payload.patients[item.patient_id])
-        .some(({ key }) => !approvedSteps.has(key))) return [];
+      if (activeFilter === 1 && !payload.recommendations(item.patient_id).pending.length) return [];
       if (activeFilter === 2 && !item.unverifiable_count) return [];
-      const row = worklistItem(item, i, payload, () => refreshApprovals(item.patient_id));
+      const row = worklistItem(item, i, payload, keys => refreshApprovals(item.patient_id, keys));
       if (!row.dataset.search.includes(query)) return [];
       if (id === item.patient_id) {
         row.dataset.selected = "true";
@@ -294,8 +251,9 @@ function renderPanel(payload) {
     count.textContent = `${rows.length} of ${worklist.length} ranked patients`;
   }
 
-  function refreshApprovals(patientId) {
+  function refreshApprovals(patientId, keys) {
     const fromDetail = detail.contains(document.activeElement);
+    payload.approve(keys);
     live.textContent = "";
     syncSelection();
     const row = [...body.rows].find(item => item.dataset.patient === patientId);
@@ -325,7 +283,7 @@ function measureResult(result, measure) {
       result.observed_on ? node("span", "provider-meta", result.observed_on) : null) : null,
     node("p", "care-muted", result.reason),
     result.detail?.route_reason ? node("p", "provider-meta",
-      node("strong", "", "Route: "), result.detail.route_reason) : null,
+      node("strong", "", "CMS ACCESS route: "), result.detail.route_reason) : null,
     facts([["Measure", programs(measure)], ["Type",
       measure.measure_type === "intermediate_outcome" ? "Outcome measure" : "Process measure"]]),
     sources(measure.sources));
@@ -342,27 +300,23 @@ function readings(patient, measure) {
     node("p", "provider-meta", `Recorded values · ${programs(measure)} threshold ${systolic_max}/${diastolic_max} mmHg`)));
 }
 
-function planCard(patientId, action, measure, refresh) {
-  const plan = action.fulfillment;
+function planCard(action, measure, refresh) {
   const order = node("article", "care-card provider-card",
     node("div", "provider-between", node("h4", "", action.measure_title), badge("Draft · Clinician review", "unverifiable")),
     node("p", "", action.provider_action || action.clinical_reason));
 
-  if (plan.steps.length) {
-    const steps = node("ol", "provider-steps", ...plan.steps.map((step, index) => {
-      const key = actionKey(patientId, action, step, index);
-      const requiresApproval = step.status === "awaiting_clinician" && !approvedSteps.has(key);
-      const status = approvedSteps.has(key) ? badge("Approved", "met")
-        : requiresApproval ? approveButton("Approve", [key], refresh)
-        : step.status === "ready_to_send" ? badge("Ready", "met") : badge("Blocked", "gap");
-      if (requiresApproval) status.setAttribute("aria-label", `Approve ${step.label}`);
+  if (action.steps.length) {
+    const steps = node("ol", "provider-steps", ...action.steps.map(step => {
+      const status = step.status === "approved" ? badge("Approved", "met")
+        : step.status === "pending" ? approveButton("Approve", () => refresh([step.key]))
+        : step.status === "ready" ? badge("Ready", "met") : badge("Blocked", "gap");
+      if (step.status === "pending") status.setAttribute("aria-label", `Approve ${step.label}`);
       return node("li", "", node("div", "provider-between",
         node("div", "provider-step-name", stepKinds[step.kind] ? badge(stepKinds[step.kind]) : null,
           node("strong", "", step.label)), status),
         node("p", "provider-meta", step.detail));
     }));
-    order.append(steps, ...plan.notes.filter(note => !note.startsWith("Nothing is transmitted"))
-      .map(note => node("p", "provider-meta", note)));
+    order.append(steps, ...action.notes.map(note => node("p", "provider-meta", note)));
   }
   order.append(facts([["Satisfies", action.measure_title], ["Why ranked here", action.why]]),
     node("p", "provider-meta", programs(measure)), sources(action.sources));
@@ -376,10 +330,8 @@ function listSection(title, values) {
 
 function renderPatient(detail, payload, patient, refresh) {
   const measures = patient.measures.filter(result => result.status !== "not_eligible");
-  const plans = patient.actions.filter(action => action.fulfillment);
-  const approvals = patientApprovals(patient);
-  const pending = approvals.filter(({ key }) => !approvedSteps.has(key));
-  const benchmarks = patientBenchmarks(patient, payload.measures);
+  const { plans, pending, hasDrafts } = payload.recommendations(patient.id);
+  const benchmarks = payload.benchmarks(patient.id);
   const conditions = patient.conditions.filter(value => /diabet|hypertens|kidney|renal/i.test(value))
     .map(value => value.replace(" (disorder)", ""));
   const name = node("h2", "", patient.name);
@@ -394,16 +346,18 @@ function renderPatient(detail, payload, patient, refresh) {
     patientSection("Recommended actions",
       node("div", "provider-between", node("p", "provider-meta",
         "Draft · Clinician review. Demo only; no orders or messages are sent."),
-        pending.length ? approveButton(`Approve all (${pending.length})`, pending.map(({ key }) => key),
-          () => refresh(patient.id)) : approvals.length ? badge("All drafts approved", "met") : null),
-      ...(plans.length ? plans.map(action => planCard(patient.id, action, payload.measures[action.measure],
-        () => refresh(patient.id))) : [node("p", "care-card", "No care plans to review.")])),
-    patientSection("CMS ACCESS benchmark",
+        pending.length ? approveButton(`Approve all (${pending.length})`,
+          () => refresh(pending.map(({ key }) => key))) : hasDrafts ? badge("All drafts approved", "met") : null),
+      ...(plans.length ? plans.map(action => planCard(action, payload.measures[action.measure], refresh))
+        : [node("p", "care-card", "No care plans to review.")])),
+    patientSection("Control targets and CMS ACCESS benchmarks",
       node("p", "provider-meta", "Control-target distance reflects recorded values, not reimbursement eligibility. Approval does not change a benchmark."),
-      ...(benchmarks.length ? benchmarks.map(([, measure, benchmark]) =>
+      ...(benchmarks.length ? benchmarks.map(benchmark =>
         node("article", "care-card provider-card",
-          node("div", "provider-between", node("h4", "", measure.short_title), node("strong", "", benchmark.label)),
-          benchmark.source ? link("CMS ACCESS performance targets", benchmark.source) : sources(measure.sources)))
+          benchmark.cbp ? node("p", "", node("strong", "",
+            benchmark.cbpSource ? link("HEDIS CBP", benchmark.cbpSource) : "HEDIS CBP"), ": ", benchmark.cbp) : null,
+          node("div", "provider-between", node("h4", "", benchmark.name), node("strong", "", benchmark.label)),
+          benchmark.source ? link("CMS ACCESS performance targets", benchmark.source) : null))
         : [node("p", "care-card", "No applicable benchmark in the panel data.")])),
     listSection("Plan adapted for", patient.context.reasons.map(reason =>
       reason.charAt(0).toUpperCase() + reason.slice(1))),
@@ -414,14 +368,7 @@ function renderPatient(detail, payload, patient, refresh) {
     listSection("Relevant conditions", conditions));
 }
 
-async function start() {
-  const response = await fetch("/api/panel");
-  const payload = await response.json();
-  if (!response.ok) throw new Error(payload.error || "Panel data unavailable.");
-  renderPanel(payload);
-}
-
-start().catch(error => {
+loadPanel().then(renderPanel).catch(error => {
   const message = node("p", "provider-notice",
     error.message.startsWith("Panel data unavailable") ? error.message :
       "Unable to load the clinician panel. Check the generated payload and reload.");
