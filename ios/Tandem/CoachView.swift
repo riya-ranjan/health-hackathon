@@ -347,8 +347,8 @@ struct CoachView: View {
         thinking = true
         Task {
             let result = await language.agentTurn(patientID: patient.id, messages: turns, carePlan: record.carePlan)
-            var proposal = local
-            result?.appendUnambiguousDetails(to: &proposal)
+            let proposal = result?.reconcile(local, message: message, language: language,
+                                             correcting: correctionTopics != nil) ?? local
             usingChatGPT = result != nil
             thinking = false
             handleProposal(proposal, result: result, message: message, correctionTopics: correctionTopics)

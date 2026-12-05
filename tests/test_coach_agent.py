@@ -75,6 +75,16 @@ def test_agent_replaces_unsafe_final_reply_with_safe_copy(draft):
     )
 
 
+def test_agent_does_not_claim_to_have_opened_scheduling():
+    backend = MockBackend({"tool_calls": [call("book_visit")]},
+                          {"content": "I've opened the scheduling flow for you to book a visit."})
+    response = run_coach(backend, [{"role": "user", "content": "Please book a visit."}], None)
+    tool_result = json.loads(backend.rounds[1][0][-1]["content"])
+    assert tool_result["status"] == "patient_confirmation_required"
+    assert "scheduling has not been opened" in tool_result["next_step"]
+    assert response["reply"] == "You can choose a clinician and time in Visits. Nothing is booked until you confirm."
+
+
 def test_agent_tool_round_limit_and_unsupported_or_invented_values():
     tools = {"tool_calls": [
         call("log_reading", category="blood_pressure", value=180, value2=100, text="128/82"),

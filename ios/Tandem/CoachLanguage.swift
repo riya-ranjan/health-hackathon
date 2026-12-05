@@ -34,7 +34,17 @@ struct CoachAgentResult: Decodable {
     let toolCalls: [String]?
     let proposedObservations: [Observation]?
 
-    func appendUnambiguousDetails(to proposal: inout CoachProposal) {
+    func reconcile(_ local: CoachProposal, message: String, language: any CoachLanguageModel,
+                   correcting: Bool) -> CoachProposal {
+        let tools = Set(toolCalls ?? [])
+        var proposal = !correcting && !tools.contains("log_reading")
+            ? language.propose(from: message, answering: nil)
+            : local
+        appendUnambiguousDetails(to: &proposal)
+        return proposal
+    }
+
+    private func appendUnambiguousDetails(to proposal: inout CoachProposal) {
         let unclear = Set(proposal.needsClarification)
         for observation in proposedObservations ?? [] {
             switch observation.category {
