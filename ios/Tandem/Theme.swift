@@ -1,36 +1,49 @@
 import SwiftUI
 
-/// The visual language, kept in one place so every screen agrees.
-///
-/// Paper-coloured ground rather than clinical white, a serif for anything a
-/// clinician reads as a number, and a single warm red reserved *only* for
-/// out-of-range values. Colour is never the sole carrier of meaning: every
-/// status also has a word next to it.
+/// The clinician panel's EHR palette and dimensions, adapted for patient touch targets.
 enum Theme {
-    static let ground    = Color(hex: 0xF4F1E8)   // paper
-    static let card      = Color(hex: 0xFBF9F3)   // raised paper
-    static let ink       = Color(hex: 0x1C1A15)   // text
-    static let muted     = Color(hex: 0x6B6559)   // secondary text
-    static let hairline  = Color(hex: 0xDDD7C8)   // rules and borders
-    static let persimmon = Color(hex: 0xB5451F)   // OUT OF RANGE ONLY
-    static let green     = Color(hex: 0x3D6B4A)   // in range / met
-    static let slate     = Color(hex: 0x4A5568)   // unverifiable
+    static let ground = Color(hex: 0xF3F5F9)
+    static let card = Color(hex: 0xFFFFFF)
+    static let mutedSurface = Color(hex: 0xEDF3FB)
+    static let ink = Color(hex: 0x192538)
+    static let muted = Color(hex: 0x516078)
+    static let hairline = Color(hex: 0xDCE4EF)
+    static let controlBorder = Color(hex: 0x8493A8)
+    static let primary = Color(hex: 0x185ABA)
+    static let primaryPressed = Color(hex: 0x10488F)
+    static let focus = Color(hex: 0x528BE2)
+    static let green = Color(hex: 0x14664F)
+    static let successBackground = Color(hex: 0xE7F7F1)
+    static let danger = Color(hex: 0x9C2946)
+    static let dangerBackground = Color(hex: 0xFCEAF0)
+    static let warning = Color(hex: 0x825310)
+    static let warningBackground = Color(hex: 0xFDF1D9)
 
-    /// Serif, for display type and for every clinical number.
-    static func serif(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight, design: .serif)
+    static let space1: CGFloat = 4
+    static let space2: CGFloat = 8
+    static let space3: CGFloat = 12
+    static let space4: CGFloat = 16
+    static let space6: CGFloat = 24
+    static let space8: CGFloat = 32
+    static let cardRadius: CGFloat = 8
+    static let controlRadius: CGFloat = 5
+    static let patientTarget: CGFloat = 48
+    static let patientWidth: CGFloat = 760
+
+    static func text(_ size: CGFloat, _ weight: PatientTypography.Weight = .regular,
+                     relativeTo style: Font.TextStyle = .body) -> Font {
+        PatientTypography.font(size, weight, relativeTo: style)
     }
 
-    /// Sans, for labels and controls.
-    static func label(_ size: CGFloat, _ weight: Font.Weight = .medium) -> Font {
-        .system(size: size, weight: weight, design: .default)
+    static func label(_ size: CGFloat, _ weight: PatientTypography.Weight = .medium) -> Font {
+        PatientTypography.font(size, weight, relativeTo: .subheadline)
     }
 
     static func tint(for status: String) -> Color {
         switch status {
-        case "gap":          return persimmon
+        case "gap":          return danger
         case "met":          return green
-        case "unverifiable": return slate
+        case "unverifiable": return warning
         default:             return muted
         }
     }
@@ -59,33 +72,35 @@ extension Color {
     }
 }
 
-/// A hairline-bordered surface. Used everywhere instead of shadowed cards.
+/// A hairline-bordered surface.
 struct Panel<Content: View>: View {
-    var padding: CGFloat = 16
+    var padding = Theme.space4
     @ViewBuilder var content: Content
 
     var body: some View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card)
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.hairline, lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.cardRadius)
+                    .strokeBorder(Theme.hairline)
+                    .allowsHitTesting(false)
+            }
     }
 }
 
-/// Small caps section heading.
 struct SectionLabel: View {
     let text: String
     var body: some View {
-        Text(text.uppercased())
-            .font(Theme.label(11, .semibold))
-            .tracking(0.8)
-            .foregroundStyle(Theme.muted)
+        Text(text)
+            .font(PatientTypography.section)
+            .foregroundStyle(Theme.ink)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
-/// A key/value row — the workhorse of both sides of the app.
+/// A key/value row.
 struct DataRow: View {
     let key: String
     let value: String
@@ -93,39 +108,45 @@ struct DataRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             Text(key)
-                .font(Theme.label(13, .regular))
+                .font(PatientTypography.label)
                 .foregroundStyle(Theme.muted)
-            Spacer(minLength: 12)
+            Spacer(minLength: Theme.space3)
             Text(value)
-                .font(Theme.serif(14))
+                .font(PatientTypography.body)
                 .foregroundStyle(valueColor)
                 .multilineTextAlignment(.trailing)
         }
     }
 }
 
-/// Primary action button: 52pt, 2pt outline, solid fill. Clearly tappable.
-struct PrimaryButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(Theme.label(16, .semibold))
-            .foregroundStyle(Theme.card)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(Theme.ink.opacity(configuration.isPressed ? 0.78 : 1))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.ink, lineWidth: 2))
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+struct PatientStatusChip: View {
+    let text: String
+    let foreground: Color
+    let background: Color
+
+    var body: some View {
+        Text(text)
+            .font(PatientTypography.labelStrong)
+            .padding(.vertical, Theme.space1)
+            .padding(.horizontal, Theme.space3)
+            .foregroundStyle(foreground)
+            .background(background, in: Capsule())
     }
 }
 
-/// Secondary action: same size and outline weight, unfilled.
-struct SecondaryButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(Theme.label(16, .semibold))
-            .foregroundStyle(Theme.ink)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(configuration.isPressed ? Theme.hairline.opacity(0.6) : Color.clear)
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.ink, lineWidth: 2))
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+struct PatientNoticeSurface: ViewModifier {
+    let accent: Color
+    let fill: Color
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                RoundedRectangle(cornerRadius: Theme.controlRadius)
+                    .fill(fill)
+                    .overlay(alignment: .leading) {
+                        Rectangle().fill(accent).frame(width: 3)
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.controlRadius))
+            }
     }
 }

@@ -57,8 +57,8 @@ struct VisitBookingView: View {
                                 .foregroundStyle(VisitTokens.primary)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(candidate.displayName).fontWeight(.semibold)
-                                Text(candidate.specialty).font(.subheadline).foregroundStyle(VisitTokens.muted)
+                                Text(candidate.displayName).font(VisitTokens.bodyStrong)
+                                Text(candidate.specialty).font(VisitTokens.label).foregroundStyle(VisitTokens.muted)
                             }
                             Spacer(minLength: 0)
                         }
@@ -79,7 +79,7 @@ struct VisitBookingView: View {
             VStack(alignment: .leading, spacing: 12) {
                 VisitSectionTitle(title: "2. Pick a time")
                 Text("Times shown in \(calendar.timeZone.localizedName(for: .generic, locale: .current) ?? calendar.timeZone.identifier).")
-                    .font(.subheadline)
+                    .font(VisitTokens.label)
                     .foregroundStyle(VisitTokens.muted)
                 if days.isEmpty {
                     VisitCard { Text("No times are available. Try another clinician.") }
@@ -87,7 +87,7 @@ struct VisitBookingView: View {
                 ForEach(Array(orderedDays.prefix(daysShown)), id: \.self) { day in
                     VStack(alignment: .leading, spacing: 8) {
                         Text(day, format: date.weekday(.wide).month(.abbreviated).day())
-                            .fontWeight(.semibold)
+                            .font(VisitTokens.bodyStrong)
                             .accessibilityAddTraits(.isHeader)
                         ViewThatFits(in: .horizontal) {
                             HStack(spacing: 8) { times(days[day, default: []], date: date, horizontal: true) }

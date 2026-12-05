@@ -8,8 +8,7 @@ struct VisitConfirmationView: View {
 
     var body: some View {
         VisitPage {
-            VisitHeading(title: rescheduled ? "Visit rescheduled" : "Visit confirmed",
-                         subtitle: "Your video appointment is on your schedule.", icon: "checkmark")
+            VisitHeading(title: rescheduled ? "Visit rescheduled" : "Visit confirmed", icon: "checkmark")
             VisitCard { VisitSummary(appointment: appointment) }
             VisitReminderControl(appointment: appointment)
             Button(appointment.questionnaireId == nil ? "Fill out pre-visit form" : "Review pre-visit form",
@@ -33,7 +32,7 @@ struct VisitDetailsView: View {
 
     var body: some View {
         VisitPage {
-            VisitHeading(title: "Manage visit", subtitle: "Change your time or prepare for your appointment.")
+            VisitHeading(title: "Manage visit")
             VisitCard { VisitSummary(appointment: appointment) }
             VisitReminderControl(appointment: appointment)
             Button("Reschedule visit", action: onReschedule)
@@ -77,7 +76,7 @@ private struct VisitReminderControl: View {
                 VisitSectionTitle(title: "Appointment reminder")
                 if let date {
                     Label("Reminder set", systemImage: "checkmark.circle")
-                        .fontWeight(.semibold)
+                        .font(VisitTokens.bodyStrong)
                         .foregroundStyle(VisitTokens.success)
                     Text(date, format: visitDateStyle(appointment.timezone)
                         .month(.abbreviated).day().hour().minute().timeZone(.specificName(.short)))
@@ -146,16 +145,15 @@ struct VisitWaitingRoom: View {
 
     var body: some View {
         VisitPage {
-            VisitHeading(title: "Video waiting room", subtitle: "You can leave the waiting room at any time.",
-                         icon: "video")
+            VisitHeading(title: "Video waiting room", icon: "video")
             VisitCard { VisitSummary(appointment: appointment) }
             VisitCard {
                 if let connection {
                     switch connection {
                     case .demoWaitingRoom:
                         VStack(alignment: .leading, spacing: 8) {
-                            Label("Demo waiting room", systemImage: "info.circle").fontWeight(.semibold)
-                            Text("Demo video link, not a real telehealth connection. Your camera and microphone are not on.")
+                            Label("Demo waiting room", systemImage: "info.circle").font(VisitTokens.bodyStrong)
+                            Text("Demo video link. Your camera and microphone are not on.")
                         }
                     case .authorizedURL(let url):
                         Button("Open secure video visit") { openURL(url) }
@@ -188,7 +186,7 @@ struct VisitHistoryView: View {
         TimelineView(.everyMinute) { context in
             let visits = store.history(at: context.date)
             VisitPage {
-                VisitHeading(title: "Visit history", subtitle: "Past and canceled appointments.", icon: "clock")
+                VisitHeading(title: "Visit history", icon: "clock")
                 if visits.isEmpty {
                     VisitCard { Text("You don’t have any past visits yet.") }
                 }

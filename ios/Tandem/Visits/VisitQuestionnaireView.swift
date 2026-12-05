@@ -23,7 +23,7 @@ struct VisitQuestionnaireView: View {
 
     var body: some View {
         VisitPage {
-            VisitHeading(title: "Before your visit", subtitle: "Answer what you can. Your visit stays booked even if you skip this form.")
+            VisitHeading(title: "Before your visit")
             VisitCard {
                 VStack(alignment: .leading, spacing: 12) {
                     VisitSectionTitle(title: "Blood pressure")
@@ -77,9 +77,12 @@ struct VisitQuestionnaireView: View {
             if let error {
                 Text(error).foregroundStyle(VisitTokens.danger)
             }
+            Text("Your visit stays booked even if you skip this form.")
+                .font(VisitTokens.label)
+                .foregroundStyle(VisitTokens.muted)
             Button("Save answers", action: save).buttonStyle(VisitActionStyle())
             Text("Demo only. This form is not monitored for emergencies.")
-                .font(.subheadline)
+                .font(VisitTokens.label)
                 .foregroundStyle(VisitTokens.muted)
         }
         .navigationTitle("Pre-visit form")
@@ -87,7 +90,7 @@ struct VisitQuestionnaireView: View {
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("Done") { editing = nil }
+                Button("Done") { editing = nil }.font(VisitTokens.bodyStrong)
             }
         }
         .onAppear(perform: load)
@@ -101,7 +104,7 @@ struct VisitQuestionnaireView: View {
     private var urgentMessage: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label("Urgent: Call 911 or your care team now", systemImage: "exclamationmark.triangle")
-                .fontWeight(.semibold)
+                .font(VisitTokens.bodyStrong)
             Text("Call 911 now for chest pain or shortness of breath. If you have a very high reading without symptoms, call your care team now. Don’t wait for this visit.")
         }
         .foregroundStyle(VisitTokens.danger)
@@ -119,7 +122,7 @@ struct VisitQuestionnaireView: View {
 
     private func pressureField(_ label: String, value: Binding<String>, field: Field, horizontal: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(label).font(.subheadline.weight(.semibold))
+            Text(label).font(VisitTokens.labelStrong)
                 .fixedSize(horizontal: horizontal, vertical: true)
                 .accessibilityHidden(true)
             TextField("mmHg", text: value)

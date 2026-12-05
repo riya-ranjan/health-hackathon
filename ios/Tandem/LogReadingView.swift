@@ -15,44 +15,48 @@ struct LogReadingView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("Log a reading").font(Theme.serif(27, .semibold)).foregroundStyle(Theme.ink)
-                    Text("From your home cuff")
-                        .font(Theme.label(13, .regular)).foregroundStyle(Theme.muted)
-                }
+            VStack(alignment: .leading, spacing: Theme.space6) {
+                Text("Log a reading")
+                    .font(PatientTypography.page)
+                    .foregroundStyle(Theme.ink)
+                    .accessibilityAddTraits(.isHeader)
 
                 Panel {
-                    VStack(alignment: .leading, spacing: 13) {
-                        TextField("120/80", text: $typed)
-                            .font(Theme.serif(34, .semibold))
+                    VStack(alignment: .leading, spacing: Theme.space3) {
+                        TextField("Blood pressure", text: $typed, prompt: Text("120/80").foregroundStyle(Theme.muted))
+                            .font(Theme.text(34, .semibold, relativeTo: .largeTitle))
                             .foregroundStyle(Theme.ink)
                             .keyboardType(.numbersAndPunctuation)
                             .focused($focused)
                             .submitLabel(.done)
                             .onSubmit(save)
-
-                        Divider().overlay(Theme.hairline)
+                            .padding(.horizontal, Theme.space3)
+                            .frame(minHeight: Theme.patientTarget)
+                            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.controlRadius))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: Theme.controlRadius)
+                                    .strokeBorder(focused ? Theme.focus : Theme.controlBorder, lineWidth: focused ? 2 : 1)
+                                    .allowsHitTesting(false)
+                            }
 
                         if let problem {
                             Text(problem)
                                 .font(Theme.label(12, .regular))
-                                .foregroundStyle(Theme.persimmon)
+                                .foregroundStyle(Theme.danger)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
 
                         Button("Save reading", action: save)
-                            .buttonStyle(PrimaryButtonStyle())
+                            .buttonStyle(CoachButtonStyle())
                             .disabled(typed.isEmpty)
-                            .opacity(typed.isEmpty ? 0.45 : 1)
                     }
                 }
 
                 if !saved.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: Theme.space3) {
                         SectionLabel(text: "Sent to your care team")
                         Panel {
-                            VStack(alignment: .leading, spacing: 10) {
+                            VStack(alignment: .leading, spacing: Theme.space2) {
                                 ForEach(Array(saved.enumerated()), id: \.offset) { idx, entry in
                                     HStack(alignment: .firstTextBaseline) {
                                         Text(entry.when, style: .time)
@@ -61,7 +65,7 @@ struct LogReadingView: View {
                                         Spacer()
                                         // Echoed back exactly. No colour, no verdict.
                                         Text(entry.value)
-                                            .font(Theme.serif(16))
+                                            .font(Theme.text(16))
                                             .foregroundStyle(Theme.ink)
                                     }
                                     if idx < saved.count - 1 { Divider().overlay(Theme.hairline) }
@@ -71,17 +75,17 @@ struct LogReadingView: View {
                     }
                 }
 
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: Theme.space2) {
                     Divider().overlay(Theme.hairline)
                     DataRow(key: "Recorded as", value: "Patient-reported")
                     DataRow(key: "Reviewed by", value: "Your care team")
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 18)
-            .padding(.bottom, 32)
+            .padding(Theme.space6)
+            .frame(maxWidth: Theme.patientWidth)
+            .frame(maxWidth: .infinity)
         }
-        .background(Theme.ground)
+        .background(Theme.ground.ignoresSafeArea())
         .onTapGesture { focused = false }
     }
 

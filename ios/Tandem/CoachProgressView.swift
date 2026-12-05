@@ -14,9 +14,6 @@ struct CoachProgressView: View {
                     Text("Your progress")
                         .font(CoachTokens.page)
                         .accessibilityAddTraits(.isHeader)
-                    Text("See your care-plan goal and what you’ve reported in your check-ins.")
-                        .font(CoachTokens.patientBody)
-                        .foregroundStyle(CoachTokens.muted)
                     if loadFailed {
                         Text("Couldn’t load your check-ins. Close this screen and try again.")
                             .foregroundStyle(CoachTokens.warning)
@@ -35,6 +32,7 @@ struct CoachProgressView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done", action: { dismiss() })
+                        .font(CoachTokens.patientBodyStrong)
                         .frame(minHeight: CoachTokens.patientTarget)
                 }
             }
@@ -58,7 +56,7 @@ struct CoachProgressView: View {
                     .accessibilityAddTraits(.isHeader)
                 if let plan = record.carePlan {
                     Text("\(plan.movementMinutesPerDay) minutes of movement per day")
-                        .font(CoachTokens.patientBody.weight(.medium))
+                        .font(CoachTokens.patientBodyMedium)
                     if let progress = record.latestMovementToday() {
                         ProgressView(value: Double(min(progress, plan.movementMinutesPerDay)),
                                      total: Double(plan.movementMinutesPerDay)) {
@@ -94,7 +92,7 @@ struct CoachProgressView: View {
                 CoachCard {
                     VStack(alignment: .leading, spacing: CoachTokens.space3) {
                         Text(entry.observedAt, format: .dateTime.month(.wide).day().year())
-                            .font(CoachTokens.patientBody.weight(.semibold))
+                            .font(CoachTokens.patientBodyStrong)
                         Text(entry.requestedReview ? "Demo review request · Not sent" : "Patient-reported")
                             .font(CoachTokens.label)
                             .foregroundStyle(CoachTokens.muted)
@@ -123,7 +121,7 @@ struct CoachMetricsView: View {
             if let detail = capture.detail(for: topic) {
                 VStack(alignment: .leading, spacing: CoachTokens.space1) {
                     Text(topic.rawValue)
-                        .font(CoachTokens.label.weight(.semibold))
+                        .font(CoachTokens.labelStrong)
                         .foregroundStyle(CoachTokens.muted)
                     Text(detail)
                         .font(CoachTokens.patientBody)

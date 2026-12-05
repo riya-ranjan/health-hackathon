@@ -14,19 +14,21 @@ struct RewardsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("Support").font(Theme.serif(27, .semibold)).foregroundStyle(Theme.ink)
-                    Text("Earned this year")
-                        .font(Theme.label(13, .regular)).foregroundStyle(Theme.muted)
-                }
+            VStack(alignment: .leading, spacing: Theme.space6) {
+                Text("Support")
+                    .font(PatientTypography.page)
+                    .foregroundStyle(Theme.ink)
+                    .accessibilityAddTraits(.isHeader)
 
                 Panel {
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            Text("$\(Int(used))").font(Theme.serif(38, .semibold))
+                    VStack(alignment: .leading, spacing: Theme.space3) {
+                        Text("Earned this year")
+                            .font(Theme.label(13, .regular))
+                            .foregroundStyle(Theme.muted)
+                        HStack(alignment: .firstTextBaseline, spacing: Theme.space1) {
+                            Text("$\(Int(used))").font(Theme.text(38, .semibold, relativeTo: .largeTitle))
                             Text("of $\(Int(rules.annualCapUsdPerPatient))")
-                                .font(Theme.serif(17)).foregroundStyle(Theme.muted)
+                                .font(Theme.text(17)).foregroundStyle(Theme.muted)
                         }
                         .foregroundStyle(Theme.ink)
 
@@ -47,10 +49,10 @@ struct RewardsView: View {
                 earned
                 costSharing
 
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: Theme.space3) {
                     SectionLabel(text: "How this works")
                     Panel {
-                        VStack(alignment: .leading, spacing: 9) {
+                        VStack(alignment: .leading, spacing: Theme.space2) {
                             DataRow(key: "Form", value: "Items, not cash")
                             DataRow(key: "Annual cap", value: "$\(Int(rules.annualCapUsdPerPatient))")
                             DataRow(key: "Tied to", value: "Your care plan")
@@ -59,22 +61,22 @@ struct RewardsView: View {
                     }
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 18)
-            .padding(.bottom, 32)
+            .padding(Theme.space6)
+            .frame(maxWidth: Theme.patientWidth)
+            .frame(maxWidth: .infinity)
         }
-        .background(Theme.ground)
+        .background(Theme.ground.ignoresSafeArea())
     }
 
     /// What a patient gets back in money, as opposed to in kind.
     private var costSharing: some View {
         let waiver = payload.costSharingWaiver
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: Theme.space3) {
             SectionLabel(text: "Money back")
             Panel {
                 VStack(alignment: .leading, spacing: 11) {
                     Text("Your share of the cost is waived")
-                        .font(Theme.serif(17, .medium))
+                        .font(Theme.text(17, .medium))
                         .foregroundStyle(Theme.ink)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -108,22 +110,22 @@ struct RewardsView: View {
             return (item, value, action.measureTitle)
         }
         if !offered.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: Theme.space2) {
                 SectionLabel(text: "Available to you")
                 ForEach(Array(offered.enumerated()), id: \.offset) { _, entry in
                     Panel {
                         VStack(alignment: .leading, spacing: 11) {
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 Text(entry.0)
-                                    .font(Theme.serif(16, .medium))
+                                    .font(Theme.text(16, .medium))
                                     .foregroundStyle(Theme.ink)
                                     .fixedSize(horizontal: false, vertical: true)
                                 Spacer(minLength: 6)
                                 Text("$\(Int(entry.1))")
-                                    .font(Theme.serif(17, .semibold))
+                                    .font(Theme.text(17, .semibold))
                                     .foregroundStyle(Theme.ink)
                             }
-                            Button("Request") {}.buttonStyle(SecondaryButtonStyle())
+                            Button("Request") {}.buttonStyle(CoachButtonStyle(primary: false))
                         }
                     }
                 }

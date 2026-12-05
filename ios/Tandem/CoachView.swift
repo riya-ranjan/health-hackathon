@@ -17,10 +17,9 @@ struct CoachView: View {
     @State private var showReview = false
     @State private var showBooking = false
     @State private var thinking = false
-    @State private var usingChatGPT = false
     @State private var publishTask: Task<Void, Never>?
     @FocusState private var composerFocused: Bool
-    private let chatGPTLabel = "AI draft (ChatGPT), not a clinician"
+    private let chatGPTLabel = "AI draft (ChatGPT)"
 
     private struct Message: Identifiable {
         let id = UUID()
@@ -84,15 +83,10 @@ struct CoachView: View {
     }
 
     private var title: some View {
-        VStack(alignment: .leading, spacing: CoachTokens.space1) {
-            Text("Health coach")
-                .font(CoachTokens.page)
-                .accessibilityAddTraits(.isHeader)
-            Text(usingChatGPT ? chatGPTLabel : "Demo AI — not a clinician")
-                .font(CoachTokens.label.weight(.medium))
-                .foregroundStyle(CoachTokens.muted)
-        }
-        .fixedSize(horizontal: true, vertical: false)
+        Text("Health coach")
+            .font(CoachTokens.page)
+            .accessibilityAddTraits(.isHeader)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var progressButton: some View {
@@ -101,7 +95,7 @@ struct CoachView: View {
             showProgress = true
         } label: {
             Label("Progress", systemImage: "chart.bar")
-                .font(CoachTokens.label.weight(.semibold))
+                .font(CoachTokens.labelStrong)
                 .padding(.horizontal, CoachTokens.space3)
                 .frame(minHeight: CoachTokens.patientTarget)
                 .background(CoachTokens.surfaceMuted, in: RoundedRectangle(cornerRadius: CoachTokens.controlRadius))
@@ -148,7 +142,7 @@ struct CoachView: View {
     private var safetyNotice: some View {
         VStack(alignment: .leading, spacing: CoachTokens.space2) {
             Label("Not monitored for emergencies", systemImage: "info.circle")
-                .font(CoachTokens.label.weight(.semibold))
+                .font(CoachTokens.labelStrong)
                 .foregroundStyle(CoachTokens.warning)
             Text("Use sample information only. For urgent symptoms such as chest pain or trouble breathing, call 911. Do not wait for a reply here.")
                 .font(CoachTokens.label)
@@ -157,18 +151,18 @@ struct CoachView: View {
                 composerFocused = false
                 showReview = true
             }
-            .font(CoachTokens.label.weight(.semibold))
+            .font(CoachTokens.labelStrong)
             .frame(minHeight: CoachTokens.patientTarget, alignment: .leading)
         }
-        .padding(CoachTokens.space3)
+        .padding(CoachTokens.space4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(CoachTokens.warningBackground, in: RoundedRectangle(cornerRadius: CoachTokens.controlRadius))
+        .modifier(PatientNoticeSurface(accent: CoachTokens.warning, fill: CoachTokens.warningBackground))
     }
 
     private func bubble(_ message: Message) -> some View {
         VStack(alignment: .leading, spacing: CoachTokens.space1) {
             Text(message.fromPatient ? "You" : (message.fromChatGPT ? chatGPTLabel : "Demo AI"))
-                .font(CoachTokens.label.weight(.semibold))
+                .font(CoachTokens.labelStrong)
                 .foregroundStyle(CoachTokens.muted)
             Text(message.text)
                 .font(CoachTokens.patientBody)
@@ -215,7 +209,7 @@ struct CoachView: View {
             if let replacing {
                 HStack {
                     Text("Correcting \(replacing.observedAt.formatted(date: .abbreviated, time: .omitted))")
-                        .font(CoachTokens.label.weight(.semibold))
+                        .font(CoachTokens.labelStrong)
                     Spacer()
                     Button("Cancel", action: cancelCorrection)
                         .frame(minHeight: CoachTokens.patientTarget)
@@ -223,7 +217,7 @@ struct CoachView: View {
             }
             if pending == nil && !thinking {
                 HStack {
-                    Text("Your message").font(CoachTokens.label.weight(.semibold))
+                    Text("Your message").font(CoachTokens.labelStrong)
                     Spacer()
                     if replacing == nil {
                         Menu {
@@ -232,7 +226,7 @@ struct CoachView: View {
                             }
                         } label: {
                             Label("Choose topic", systemImage: "list.bullet")
-                                .font(CoachTokens.label.weight(.semibold))
+                                .font(CoachTokens.labelStrong)
                                 .frame(minHeight: CoachTokens.patientTarget)
                         }
                     }
@@ -247,7 +241,7 @@ struct CoachView: View {
                         .background(CoachTokens.surface, in: RoundedRectangle(cornerRadius: CoachTokens.controlRadius))
                         .overlay {
                             RoundedRectangle(cornerRadius: CoachTokens.controlRadius)
-                                .strokeBorder(composerFocused ? CoachTokens.primary : CoachTokens.controlBorder,
+                                .strokeBorder(composerFocused ? Theme.focus : CoachTokens.controlBorder,
                                               lineWidth: composerFocused ? 2 : 1)
                         }
                         .focused($composerFocused)
@@ -270,9 +264,6 @@ struct CoachView: View {
                 Text("Check what I found")
                     .font(CoachTokens.section)
                     .accessibilityAddTraits(.isHeader)
-                Text("Only these details will be saved as your report.")
-                    .font(CoachTokens.label)
-                    .foregroundStyle(CoachTokens.muted)
                 CoachMetricsView(capture: pending.proposal.capture)
                 DatePicker("Reported for", selection: Binding(
                     get: { self.pending?.date ?? pending.date },
@@ -284,6 +275,9 @@ struct CoachView: View {
                         .font(CoachTokens.label)
                         .foregroundStyle(CoachTokens.warning)
                 }
+                Text("Only these details will be saved as your report.")
+                    .font(CoachTokens.label)
+                    .foregroundStyle(CoachTokens.muted)
                 Button("Confirm and save", action: confirm)
                     .buttonStyle(CoachButtonStyle())
                 Button("Edit message", action: editPending)
@@ -349,7 +343,6 @@ struct CoachView: View {
             let result = await language.agentTurn(patientID: patient.id, messages: turns, carePlan: record.carePlan)
             let proposal = result?.reconcile(local, message: message, language: language,
                                              correcting: correctionTopics != nil) ?? local
-            usingChatGPT = result != nil
             thinking = false
             handleProposal(proposal, result: result, message: message, correctionTopics: correctionTopics)
         }
