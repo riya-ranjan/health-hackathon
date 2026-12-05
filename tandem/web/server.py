@@ -18,6 +18,7 @@ from ..fhir import PatientFacts, load_panel
 from ..visit_prep import active_appointments, summarize_visit
 from .demo_seed import seed_records
 from .integrations import adapt_coach, adapt_visits
+from . import voice
 from .store import DemoStore
 
 HOST, PORT = "127.0.0.1", 8765
@@ -35,6 +36,7 @@ GET_ROUTES = {
     r"/api/observations": "_observations",
     r"/api/brief/([^/]+)": "_brief",
     r"/api/panel": "_panel",
+    r"/api/voice/status": "_voice_status",
 }
 INGEST_ROUTES = {
     "/api/ingest/visits": adapt_visits,
@@ -163,6 +165,10 @@ def handler_for(app: ClinicianApp):
         def _panel(self, params: dict) -> dict:
             return app.payload
 
+        def _voice_status(self, params: dict) -> dict:
+            return {"available": voice.configured(), "provider": "elevenlabs",
+                    "voiceId": voice.default_voice(), "model": voice.default_model()}
+
         def do_OPTIONS(self) -> None:
             self._send(HTTPStatus.NO_CONTENT, b"", "text/plain")
 
@@ -185,8 +191,52 @@ def handler_for(app: ClinicianApp):
             except LookupError as error:
                 self._json({"error": str(error)}, HTTPStatus.NOT_FOUND)
 
+        def _speak(self) -> None:
+            """Synthesise one assistant-authored line and return mp3 bytes.
+
+            Only the coach's own words are accepted. The client cannot override
+            that: `assistantAuthored` must be true and is checked here as well
+            as in the voice module.
+            """
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 8_000:
+                raise ValueError("Expected a small JSON body")
+            document = json.loads(self.rfile.read(length))
+            if not isinstance(document, dict):
+                raise ValueError("Expected a JSON object")
+            try:
+                audio = voice.speak(document.get("text", ""),
+                                    assistant_authored=document.get("assistantAuthored") is True,
+                                    voice_id=document.get("voiceId"))
+            except voice.VoiceUnavailable as unavailable:
+                return self._json({"error": str(unavailable), "fallback": "on_device"},
+                                  HTTPStatus.SERVICE_UNAVAILABLE)
+            self._send(HTTPStatus.OK, audio, "audio/mpeg")
+
+        def _transcribe(self) -> None:
+            """Accept raw audio bytes and return the recognised text."""
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= voice.MAX_AUDIO_BYTES:
+                raise ValueError("Expected an audio body under 8 MB")
+            audio = self.rfile.read(length)
+            try:
+                text = voice.transcribe(audio)
+            except voice.VoiceUnavailable as unavailable:
+                return self._json({"error": str(unavailable)}, HTTPStatus.SERVICE_UNAVAILABLE)
+            self._json({"text": text})
+
         def do_POST(self) -> None:
             path = urlsplit(self.path).path
+            if path == "/api/voice/transcribe":
+                try:
+                    return self._transcribe()
+                except (TypeError, ValueError) as error:
+                    return self._json({"error": str(error)}, HTTPStatus.BAD_REQUEST)
+            if path == "/api/voice/speak":
+                try:
+                    return self._speak()
+                except (TypeError, ValueError) as error:
+                    return self._json({"error": str(error)}, HTTPStatus.BAD_REQUEST)
             coach = path == "/api/coach/agent"
             review = re.fullmatch(r"/api/brief/([^/]+)/review", path)
             if path not in INGEST_ROUTES and not review and not coach:

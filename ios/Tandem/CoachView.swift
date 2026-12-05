@@ -18,6 +18,8 @@ struct CoachView: View {
     @State private var showBooking = false
     @State private var thinking = false
     @State private var publishTask: Task<Void, Never>?
+    @State private var voice = CoachVoice()
+    @State private var dictation = CoachDictation()
     @FocusState private var composerFocused: Bool
     private let chatGPTLabel = "AI draft (ChatGPT)"
 
@@ -29,10 +31,38 @@ struct CoachView: View {
         var fromChatGPT = false
     }
 
+    /// Every coach-authored line goes through here, which is also the only
+    /// place speech is triggered. Patient messages append directly and are
+    /// never spoken or sent for synthesis.
+    private func say(_ text: String) {
+        messages.append(Message(text: text, fromPatient: false))
+        voice.speak(text)
+    }
+
     private struct Pending {
         let proposal: CoachProposal
         let message: String
         var date: Date
+    }
+
+    /// Hold-free: tap to start talking, tap again to send what was heard.
+    private var micButton: some View {
+        Button {
+            composerFocused = false
+            if dictation.isBusy {
+                Task { if let heard = await dictation.stopAndTranscribe() { submit(heard) } }
+            } else {
+                voice.stop()          // don't record the coach talking over the patient
+                Task { await dictation.start() }
+            }
+        } label: {
+            Image(systemName: dictation.isListening ? "stop.circle.fill" : "mic.fill")
+                .font(.system(size: 21, weight: .semibold))
+                .frame(width: CoachTokens.patientTarget, height: CoachTokens.patientTarget)
+                .background(dictation.isListening ? CoachTokens.primary.opacity(0.18) : CoachTokens.surfaceMuted,
+                            in: RoundedRectangle(cornerRadius: CoachTokens.controlRadius))
+        }
+        .accessibilityLabel(dictation.isListening ? "Stop talking and send" : "Talk to the coach")
     }
 
     private var store: CoachStore { CoachStore(patientID: patient.id) }
@@ -50,6 +80,13 @@ struct CoachView: View {
         .tint(CoachTokens.primary)
         .environment(\.colorScheme, .light)
         .onAppear(perform: start)
+        .task {
+            if ProcessInfo.processInfo.arguments.contains("-mictest") {
+                await dictation.start()
+                try? await Task.sleep(for: .seconds(4))
+                if let heard = await dictation.stopAndTranscribe() { submit(heard) }
+            }
+        }
         .sheet(isPresented: $showProgress) {
             CoachProgressView(patientID: patient.id, correction: beginCorrection)
         }
@@ -70,11 +107,12 @@ struct CoachView: View {
             HStack(alignment: .center, spacing: CoachTokens.space3) {
                 title
                 Spacer()
+                voiceButton
                 progressButton
             }
             VStack(alignment: .leading, spacing: CoachTokens.space2) {
                 title
-                progressButton
+                HStack(spacing: CoachTokens.space2) { voiceButton; progressButton }
             }
         }
         .frame(maxWidth: CoachTokens.patientWidth)
@@ -87,6 +125,30 @@ struct CoachView: View {
             .font(CoachTokens.page)
             .accessibilityAddTraits(.isHeader)
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Reads the coach's lines aloud. Off by default: nobody wants a phone
+    /// talking without being asked, least of all in a waiting room.
+    private var voiceButton: some View {
+        Button {
+            voice.enabled.toggle()
+            if voice.enabled {
+                if let line = messages.last(where: { !$0.fromPatient })?.text {
+                    voice.speak(line)
+                }
+            }
+        } label: {
+            Label(voice.enabled ? "Voice on" : "Voice",
+                  systemImage: voice.enabled ? "speaker.wave.2.fill" : "speaker.slash")
+                .font(CoachTokens.label.weight(.semibold))
+                .padding(.horizontal, CoachTokens.space3)
+                .frame(minHeight: CoachTokens.patientTarget)
+                .background(voice.enabled ? CoachTokens.primary.opacity(0.14) : CoachTokens.surfaceMuted,
+                            in: RoundedRectangle(cornerRadius: CoachTokens.controlRadius))
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityLabel(voice.enabled ? "Turn the spoken coach off" : "Turn the spoken coach on")
+        .accessibilityHint("Reads the coach's messages aloud. Your own replies are never sent for speech.")
     }
 
     private var progressButton: some View {
@@ -231,7 +293,43 @@ struct CoachView: View {
                         }
                     }
                 }
+                if dictation.isBusy {
+                    HStack(spacing: CoachTokens.space2) {
+                        Image(systemName: "waveform")
+                            .foregroundStyle(CoachTokens.primary)
+                            .symbolEffect(.variableColor.iterative, options: .repeating)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(dictation.isListening ? "Listening — tap stop when you're done"
+                                                       : "Turning that into text…")
+                                .font(CoachTokens.patientBody)
+                            Text("Your recording is sent to a speech service to be transcribed.")
+                                .font(.system(size: 11)).foregroundStyle(CoachTokens.muted)
+                        }
+                        Spacer()
+                    }
+                    .padding(.horizontal, CoachTokens.space3)
+                    .padding(.vertical, CoachTokens.space2)
+                    .background(CoachTokens.primary.opacity(0.09),
+                                in: RoundedRectangle(cornerRadius: CoachTokens.controlRadius))
+                    .accessibilityLabel(dictation.isListening ? "Listening" : "Transcribing")
+                }
+                if case .denied(let why) = dictation.state {
+                    Text(why).font(CoachTokens.label).foregroundStyle(CoachTokens.muted)
+                }
+                if case .unavailable(let why) = dictation.state {
+                    Text(why).font(CoachTokens.label).foregroundStyle(CoachTokens.muted)
+                }
+                if !dictation.diagnostics.isEmpty, !dictation.isBusy,
+                   dictation.state != .idle {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(dictation.diagnostics, id: \.self) { line in
+                            Text(line).font(.system(size: 10, design: .monospaced))
+                                .foregroundStyle(CoachTokens.muted)
+                        }
+                    }
+                }
                 HStack(alignment: .bottom, spacing: CoachTokens.space2) {
+                    micButton
                     TextField("Type your reply", text: $draft, axis: .vertical)
                         .accessibilityLabel("Your message")
                         .font(CoachTokens.patientBody)
@@ -307,14 +405,14 @@ struct CoachView: View {
         let greeting = "Hi, \(firstName). Let’s check in. You can answer in your own words or skip a question."
         let plan = record.carePlan.map { " Your care plan lists \($0.movementMinutesPerDay) minutes of movement a day." } ?? ""
         let bpPrompt = patient.trends.systolic.isEmpty ? "" : " Your record has past blood pressure readings. Here you can add readings from home."
-        messages.append(Message(text: greeting + (plan.isEmpty ? bpPrompt : plan)))
+        say(greeting + (plan.isEmpty ? bpPrompt : plan))
         askNext()
     }
 
     private func ask(about choice: CoachTopic?) {
         topic = choice
         let text = choice?.question ?? "That’s it for today’s check-in. You can still add something or open Progress to see your reports."
-        messages.append(Message(text: text))
+        say(text)
     }
 
     private func askNext() {
@@ -326,8 +424,10 @@ struct CoachView: View {
         askNext()
     }
 
-    private func send() {
-        let message = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+    private func send() { submit(draft) }
+
+    private func submit(_ raw: String) {
+        let message = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !message.isEmpty, !thinking else { return }
         composerFocused = false
         resultMessage = nil
@@ -356,6 +456,7 @@ struct CoachView: View {
         }
         if let result, let reply = result.reply {
             messages.append(Message(text: reply, toolCalls: result.toolCalls ?? [], fromChatGPT: true))
+            voice.speak(reply)
         }
         guard !proposal.capture.topics.isEmpty else {
             if result != nil, proposal.needsClarification.isEmpty {
@@ -365,7 +466,7 @@ struct CoachView: View {
             let next = proposal.needsClarification.first ?? topic
             let help = next.map { "I couldn’t pick out a detail to save. Try a short reply like “\($0.example),” or choose a topic." }
                 ?? "I couldn’t pick out a detail to save. Choose a topic to try again."
-            messages.append(Message(text: help))
+            say(help)
             return
         }
         draft = ""
@@ -389,7 +490,7 @@ struct CoachView: View {
         guard save(entry) else { return }
         self.pending = nil
         replacing = nil
-        messages.append(Message(text: "Saved as your report. To have a clinician look at it, use the demo review request. This chat does not give medical advice."))
+        say("Saved as your report. To have a clinician look at it, use the demo review request. This chat does not give medical advice.")
         AccessibilityNotification.Announcement("Check-in saved.").post()
         askNext()
     }
@@ -409,7 +510,7 @@ struct CoachView: View {
 
     private func requestReview() {
         guard save(CoachEntry(capture: CoachCapture(), requestedReview: true)) else { return }
-        messages.append(Message(text: "Demo review request saved. No clinician was contacted. If you need urgent help, call 911."))
+        say("Demo review request saved. No clinician was contacted. If you need urgent help, call 911.")
     }
 
     private func save(_ entry: CoachEntry) -> Bool {

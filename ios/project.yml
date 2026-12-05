@@ -32,6 +32,9 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         ITSAppUsesNonExemptEncryption: false
+        NSMicrophoneUsageDescription: >-
+          Tandem uses the microphone to send your spoken synthetic check-in to
+          a speech transcription service instead of typing.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: health.tandem.app
