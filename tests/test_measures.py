@@ -47,6 +47,31 @@ def test_cbp_uncontrolled_is_gap(engine, sys_, dia):
     assert g.status == GAP and g.actionable
 
 
+def test_cbp_gap_reason_names_the_component_that_breached(engine):
+    """A 119/102 reading is uncontrolled on diastolic alone.
+
+    Reporting it as "at or above 140/90" is literally false and is exactly the
+    kind of claim a clinician checks first, so the reason must say which half
+    of the reading failed.
+    """
+    htn = [{"code": HTN, "display": "HTN", "onset": "2020-01-01"}]
+
+    diastolic_only = one(engine, patient(conditions=htn,
+                                         observations=bp("2026-06-01", 119, 102)), "CBP")
+    assert diastolic_only.status == GAP
+    assert "diastolic 102 is at or above 90" in diastolic_only.reason
+    assert "systolic" not in diastolic_only.reason
+
+    systolic_only = one(engine, patient(conditions=htn,
+                                        observations=bp("2026-06-01", 152, 84)), "CBP")
+    assert "systolic 152 is at or above 140" in systolic_only.reason
+    assert "diastolic" not in systolic_only.reason
+
+    both = one(engine, patient(conditions=htn,
+                               observations=bp("2026-06-01", 143, 109)), "CBP")
+    assert "systolic 143 and diastolic 109 are at or above 140/90" in both.reason
+
+
 def test_cbp_uses_most_recent_reading(engine):
     obs = bp("2026-02-01", 180, 110) + bp("2026-09-01", 120, 70)
     g = one(engine, patient(conditions=[{"code": HTN, "display": "HTN", "onset": "2020-01-01"}],
@@ -174,3 +199,58 @@ def test_every_spec_declares_sources_and_programs(engine):
     for spec in engine.specs.values():
         assert spec.sources and all(s.startswith("http") for s in spec.sources)
         assert spec.programs
+
+
+# ---------- patient-facing language is bounded by law, not taste ----------
+
+def test_patient_text_never_tells_a_patient_which_test_they_need():
+    """The patient view gets no FDA 520(o)(1)(E) exemption.
+
+    "Software functions that support or provide recommendations to patients or
+    caregivers - not HCPs - meet the definition of a device." (FDA CDS guidance,
+    January 29 2026.) So patient-facing copy may relay a decision the care team
+    already made, or prompt a wellness action, but must not independently tell
+    someone a test is due. See docs/research/fda-cds-line.md.
+    """
+    from pathlib import Path
+    import json
+
+    banned = [
+        "you are due", "you're due", "you need", "you should get",
+        "you must", "we recommend", "you require", "is due",
+    ]
+    relays = ["care team", "your doctor", "your provider", "clinician"]
+    self_care = ["take your", "share the readings", "bring your"]
+
+    spec_dir = Path(__file__).resolve().parent.parent / "tandem" / "measures" / "specs"
+    specs = sorted(spec_dir.glob("*.json"))
+    assert specs, "no measure specs found"
+
+    for path in specs:
+        spec = json.loads(path.read_text())
+        text = (spec.get("params") or {}).get("patient_action")
+        if not text:
+            continue
+        low = text.lower()
+        for phrase in banned:
+            assert phrase not in low, (
+                f"{path.name}: patient_action says {phrase!r}, which tells the patient "
+                f"what care they need. Relay the care team's decision instead.\n  {text}"
+            )
+        assert any(k in low for k in relays + self_care), (
+            f"{path.name}: patient_action neither relays the care team nor prompts a "
+            f"self-care action.\n  {text}"
+        )
+
+
+def test_provider_text_is_allowed_to_be_directive():
+    """The provider side is the one that gets the exemption, so it may name the order."""
+    from pathlib import Path
+    import json
+
+    spec_dir = Path(__file__).resolve().parent.parent / "tandem" / "measures" / "specs"
+    for path in sorted(spec_dir.glob("*.json")):
+        spec = json.loads(path.read_text())
+        action = (spec.get("params") or {}).get("action")
+        assert action, f"{path.name}: no provider action text"
+        assert len(action) > 20

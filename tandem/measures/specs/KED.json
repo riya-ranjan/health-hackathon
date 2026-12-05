@@ -15,7 +15,7 @@
    "exclusion_value_sets": ["esrd", "kidney_transplant", "hospice", "palliative_care"],
    "allowed_sources": ["ehr"],
    "action": "Order eGFR and urine albumin-creatinine ratio (uACR). Both are required in the same measurement year.",
-   "patient_action": "You are due for a urine test that checks your kidneys. It can be done at your next visit."
+   "patient_action": "Your care team has asked for a urine test that checks your kidneys. It can be done at your next visit."
  },
  "value_sets": {
    "diabetes": ["44054006", "368581000119106", "422034002", "127013003", "90781000119102",

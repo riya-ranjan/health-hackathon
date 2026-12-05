@@ -12,3 +12,10 @@ data/raw/
 node_modules/
 ios/build/
 *.xcuserstate
+
+# Generated iOS project: project.yml is the source, run `xcodegen generate` in ios/
+ios/Tandem.xcodeproj/
+ios/DerivedData/
+# Generated UI payload: derived from the panel, so git-ignored for the same reason
+web/payload.json
+ios/Tandem/Resources/payload.json

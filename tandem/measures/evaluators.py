@@ -86,9 +86,21 @@ def controlling_high_blood_pressure(spec: MeasureSpec, facts: PatientFacts, as_o
                    value=reading, observed_on=last_date,
                    detail={"systolic": systolic, "diastolic": diastolic, "source": source})
 
+    # Name the component that actually breached. Saying a 119/102 reading "is at
+    # or above 140/90" is literally false and invites a reader to distrust the
+    # rest of the row; only the diastolic failed.
+    sys_max, dia_max = spec.p("systolic_max"), spec.p("diastolic_max")
+    sys_high, dia_high = systolic >= sys_max, diastolic >= dia_max
+    if sys_high and dia_high:
+        breach = (f"systolic {systolic:.0f} and diastolic {diastolic:.0f} are at or above "
+                  f"{sys_max:.0f}/{dia_max:.0f}")
+    elif sys_high:
+        breach = f"systolic {systolic:.0f} is at or above {sys_max:.0f}"
+    else:
+        breach = f"diastolic {diastolic:.0f} is at or above {dia_max:.0f}"
+
     return Gap(facts.id, spec.id, GAP,
-               f"Most recent reading {reading} on {last_date}{src_note} is at or above "
-               f"{spec.p('systolic_max')}/{spec.p('diastolic_max')}.",
+               f"Most recent reading {reading} on {last_date}{src_note}: {breach}.",
                value=reading, observed_on=last_date,
                action=spec.p("action"),
                detail={"systolic": systolic, "diastolic": diastolic, "source": source,
