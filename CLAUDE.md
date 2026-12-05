@@ -14,10 +14,15 @@ which patient needs which action means someone manually combing an EHR.
 
 Tandem has two interfaces over one engine:
 
-- **Provider view** — the panel ranked by which open care gap is most worth closing next, with
-  the specific order to place (lab, screening, referral) and the measure it satisfies.
-- **Patient view** — the one or two things that person should do next, in plain language, plus
-  the rewards they've earned for doing them.
+- **Provider panel (web)** — the panel ranked by which open care gap is most worth closing
+  next, with the specific order to place (lab, screening, referral) and the measure it
+  satisfies. A desktop surface: a clinician works a 100-patient list in a browser.
+- **Patient app (iOS)** — the one or two things that person should do next, in plain
+  language, plus the rewards they've earned. Carries account sign-up and a linked record.
+
+They are two separate programs on purpose. The form factors differ, but so does the law:
+the provider side is Non-Device CDS and the patient side is not, so keeping them apart
+makes that boundary structural rather than a matter of which tab is selected.
 
 An agentic layer turns computed gaps into recommended actions, drafts the patient-facing
 language, and ingests lifestyle/home-device data (home BP cuff readings, weight, activity).

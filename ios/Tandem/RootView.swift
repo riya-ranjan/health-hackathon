@@ -1,21 +1,47 @@
 import SwiftUI
 
+/// The iPhone app is the PATIENT side. The provider panel is a web app, which
+/// is the right split: a clinician works a 100-patient list on a desktop, and
+/// the two sides sit under different law anyway — the provider view is
+/// Non-Device CDS under 21st Century Cures 520(o)(1)(E), while anything
+/// recommending to a patient is a device unless it stays inside General
+/// Wellness. Keeping them in separate apps makes that boundary structural
+/// rather than a matter of which tab is selected.
+///
+/// The provider views remain in the target and open with `-provider`, as a
+/// fallback if the web app is not to hand during a demo.
 struct RootView: View {
     let payload: Payload
+    @State private var store = AccountStore()
+
+    private var providerFallback: Bool {
+        ProcessInfo.processInfo.arguments.contains("-provider")
+            || ProcessInfo.processInfo.arguments.contains("-detail")
+    }
 
     var body: some View {
-        PatientTabsView(payload: payload)
-            .background(Theme.ground)
+        Group {
+            if providerFallback {
+                ProviderPanelView(payload: payload)
+            } else if store.isSignedIn {
+                PatientTabsView(payload: payload, store: store)
+            } else {
+                WelcomeView(store: store, payload: payload)
+            }
+        }
+        .background(Theme.ground)
     }
 }
 
 /// The patient side. No clinical interpretation on any screen.
 struct PatientTabsView: View {
     let payload: Payload
+    let store: AccountStore
 
-    /// The demo patient: the highest-ranked person on the worklist, so both
-    /// sides of the app are showing the same human.
+    /// The record this account is linked to, falling back to the top of the
+    /// worklist so the demo always has something to show.
     private var patient: Patient? {
+        if let id = store.account?.linkedPatientId, let p = payload.patients[id] { return p }
         guard let first = payload.worklist.first else { return nil }
         return payload.patients[first.patientId]
     }
@@ -23,7 +49,7 @@ struct PatientTabsView: View {
     var body: some View {
         if let patient {
             TabView {
-                PatientTodayView(patient: patient, payload: payload)
+                PatientTodayView(patient: patient, payload: payload, store: store)
                     .tabItem { Label("Today", systemImage: "checkmark.circle") }
                 CoachView(patient: patient)
                     .tabItem { Label("Coach", systemImage: "bubble.left.and.bubble.right") }
@@ -36,7 +62,8 @@ struct PatientTabsView: View {
             }
             .tint(Theme.ink)
         } else {
-            Text("No patient loaded").font(Theme.label(14)).foregroundStyle(Theme.muted)
+            Text("No record linked")
+                .font(Theme.label(14)).foregroundStyle(Theme.muted)
         }
     }
 }
