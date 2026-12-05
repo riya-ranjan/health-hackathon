@@ -161,8 +161,39 @@ def test_every_reward_is_in_kind():
 
 # ---------- panel economics ----------
 
-def test_unverified_values_show_as_zero_not_guessed():
+def test_panel_value_is_a_range_never_a_point_estimate():
     econ = value_panel({"CBP": 8, "KED": 5})
-    assert econ.total_usd == 0.0
-    assert any("not yet verified" in c for c in econ.caveats)
-    assert all(a["confidence"] == "unverified" for a in econ.assumptions)
+    # A single number would imply a quote we cannot give. The spread across
+    # published payer schedules is wide and that is the honest answer.
+    assert econ.low_total_usd < econ.high_total_usd
+    assert econ.low_total_usd > 0.0
+    assert not hasattr(econ, "total_usd")
+
+
+def test_every_valued_measure_names_its_payer_and_source():
+    econ = value_panel({"CBP": 8, "KED": 5})
+    assert len(econ.per_measure) == 2
+    for m in econ.per_measure:
+        assert m["available"] is True
+        assert m["low_payer"] and m["high_payer"]
+        assert m["low_source"].startswith("http")
+        assert m["high_source"].startswith("http")
+        # The per-measure totals must be the per-gap rate times the gap count.
+        assert m["low_total"] == m["low_usd"] * m["open_gaps"]
+        assert m["high_total"] == m["high_usd"] * m["open_gaps"]
+
+
+def test_measure_with_no_schedule_is_excluded_not_guessed():
+    econ = value_panel({"CBP": 8, "NOSUCH": 4})
+    assert "NOSUCH" in econ.measures_without_schedule
+    # Its four gaps contribute nothing to either bound.
+    cbp_only = value_panel({"CBP": 8})
+    assert econ.low_total_usd == cbp_only.low_total_usd
+    assert econ.high_total_usd == cbp_only.high_total_usd
+    assert any("rather than guessed" in c for c in econ.caveats)
+
+
+def test_panel_value_scales_with_gap_count():
+    one = value_panel({"CBP": 1})
+    ten = value_panel({"CBP": 10})
+    assert ten.high_total_usd == one.high_total_usd * 10

@@ -109,39 +109,32 @@ def offer_reward(measure_id: str, already_awarded_usd: float, gap_is_open: bool)
 # --------------------------------------------------------------------------
 # Valuing a closed gap.
 #
-# These are MODELLED estimates with stated assumptions, not quoted rates.
-# The UI must show them as such.
+# The per-gap dollar figures are NOT defined here. They live in schedules.py,
+# read from published payer documents with a source URL and a verification
+# level on each one. This module only does the arithmetic over them.
+#
+# The result is deliberately a RANGE across cited payers, never a point
+# estimate: the real distribution is bimodal (screenings $5-$50, outcome and
+# medication-safety measures $100-$500), so a blended rate would misrank the
+# worklist, and the worklist is the product.
 # --------------------------------------------------------------------------
 
-@dataclass
-class ValueAssumption:
-    key: str
-    usd: float
-    basis: str
-    source: str
-    confidence: str  # "rule" (defined in regulation) | "estimate" | "unverified"
-
-
-GAP_VALUE_ASSUMPTIONS: dict[str, ValueAssumption] = {
-    "CBP": ValueAssumption(
-        "CBP", 0.0,
-        "Placeholder pending verified program economics; see docs/research/.",
-        "", "unverified"),
-    "KED": ValueAssumption(
-        "KED", 0.0,
-        "Placeholder pending verified program economics; see docs/research/.",
-        "", "unverified"),
-}
+from .schedules import value_open_gaps
 
 
 @dataclass
 class PanelEconomics:
-    """What the panel's open gaps are modelled to be worth, with its assumptions attached."""
+    """What the panel's open gaps are worth under published payer schedules.
+
+    Carries a low and a high bound with the payer named at each end. There is
+    no single total, because no single total is honest.
+    """
 
     gaps_by_measure: dict[str, int]
-    value_by_measure: dict[str, float]
-    total_usd: float
-    assumptions: list[dict] = field(default_factory=list)
+    low_total_usd: float
+    high_total_usd: float
+    per_measure: list[dict] = field(default_factory=list)
+    measures_without_schedule: list[str] = field(default_factory=list)
     caveats: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
@@ -149,18 +142,20 @@ class PanelEconomics:
 
 
 def value_panel(open_gaps_by_measure: dict[str, int]) -> PanelEconomics:
-    value, assumptions = {}, []
-    for mid, count in open_gaps_by_measure.items():
-        a = GAP_VALUE_ASSUMPTIONS.get(mid)
-        if a is None:
-            continue
-        value[mid] = round(a.usd * count, 2)
-        assumptions.append({"measure": mid, "usd_per_gap": a.usd, "basis": a.basis,
-                            "source": a.source, "confidence": a.confidence})
-    unverified = [a["measure"] for a in assumptions if a["confidence"] == "unverified"]
-    caveats = ["Modelled estimate, not a quoted or guaranteed payment."]
-    if unverified:
-        caveats.append(f"Per-gap value not yet verified for: {', '.join(sorted(unverified))}. "
-                       "Shown as $0 rather than guessed.")
-    return PanelEconomics(open_gaps_by_measure, value, round(sum(value.values()), 2),
-                          assumptions, caveats)
+    """Value the panel's open gaps against the published schedules in schedules.py."""
+    r = value_open_gaps(open_gaps_by_measure)
+    caveats = list(r["caveats"])
+    if r["measures_without_schedule"]:
+        caveats.append(
+            "No published per-gap schedule on file for: "
+            f"{', '.join(sorted(r['measures_without_schedule']))}. "
+            "Excluded from the range rather than guessed."
+        )
+    return PanelEconomics(
+        gaps_by_measure=dict(open_gaps_by_measure),
+        low_total_usd=r["low_total_usd"],
+        high_total_usd=r["high_total_usd"],
+        per_measure=r["per_measure"],
+        measures_without_schedule=r["measures_without_schedule"],
+        caveats=caveats,
+    )
