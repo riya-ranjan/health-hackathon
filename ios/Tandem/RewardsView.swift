@@ -45,6 +45,7 @@ struct RewardsView: View {
                 }
 
                 earned
+                costSharing
 
                 VStack(alignment: .leading, spacing: 10) {
                     SectionLabel(text: "How this works")
@@ -63,6 +64,40 @@ struct RewardsView: View {
             .padding(.bottom, 32)
         }
         .background(Theme.ground)
+    }
+
+    /// What a patient gets back in money, as opposed to in kind.
+    private var costSharing: some View {
+        let waiver = payload.costSharingWaiver
+        return VStack(alignment: .leading, spacing: 10) {
+            SectionLabel(text: "Money back")
+            Panel {
+                VStack(alignment: .leading, spacing: 11) {
+                    Text("Your share of the cost is waived")
+                        .font(Theme.serif(17, .medium))
+                        .foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Divider().overlay(Theme.hairline)
+
+                    DataRow(key: "Applies to", value: "Copays and coinsurance")
+                    DataRow(key: "Annual cap",
+                            value: waiver.annualCapUsdPerPatient.map { "$\(Int($0))" } ?? "None")
+                    DataRow(key: "Paid as cash", value: waiver.cashAllowed ? "Yes" : "No")
+
+                    if !patient.costSharingRelief.available,
+                       let reason = patient.costSharingRelief.reason {
+                        Text(reason)
+                            .font(Theme.label(11, .regular))
+                            .foregroundStyle(Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        DataRow(key: "Estimated this year",
+                                value: "$\(Int(patient.costSharingRelief.usd))")
+                    }
+                }
+            }
+        }
     }
 
     @ViewBuilder

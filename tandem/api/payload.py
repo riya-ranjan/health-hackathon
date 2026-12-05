@@ -11,7 +11,7 @@ from datetime import date
 from pathlib import Path
 
 from ..agent import NoModel, draft_order, phrase_for_patient, prioritize
-from ..econ import REWARD_RULES, offer_reward, value_panel
+from ..econ import (COST_SHARING_WAIVER, REWARD_RULES, estimate_cost_sharing_relief, offer_reward, value_panel)
 from ..agent.fulfillment import context_for, plan_for
 from ..fhir import DIASTOLIC, HBA1C, PatientFacts, SYSTOLIC, load_panel
 from ..measures import EXCLUDED, GAP, MET, NOT_ELIGIBLE, UNVERIFIABLE, Gap, MeasureEngine
@@ -137,6 +137,8 @@ def build_payload(panel: list[PatientFacts], as_of: date, backend=None) -> dict:
             "actions": actions,
             "rewards_awarded_usd": round(awarded, 2),
             "context": {**ctx.__dict__, "reasons": ctx.reasons()},
+            "cost_sharing_relief": estimate_cost_sharing_relief(
+                sum(1 for a in actions if a["status"] == GAP)),
             "trends": {
                 "systolic": _trend(facts, SYSTOLIC),
                 "diastolic": _trend(facts, DIASTOLIC),
@@ -168,6 +170,7 @@ def build_payload(panel: list[PatientFacts], as_of: date, backend=None) -> dict:
         "patients": patients,
         "economics": econ.to_dict(),
         "reward_rules": REWARD_RULES,
+        "cost_sharing_waiver": COST_SHARING_WAIVER,
     }
 
 

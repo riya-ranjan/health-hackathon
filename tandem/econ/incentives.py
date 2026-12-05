@@ -159,3 +159,82 @@ def value_panel(open_gaps_by_measure: dict[str, int]) -> PanelEconomics:
         measures_without_schedule=r["measures_without_schedule"],
         caveats=caveats,
     )
+
+
+# --------------------------------------------------------------------------
+# Giving a patient money back, lawfully.
+#
+# Direct cash is the one form of patient remuneration that no safe harbor
+# protects: 1001.952(hh) excludes cash and cash equivalents outright, and that
+# exclusion is the point of the provision rather than an oversight. So Tandem
+# does not pay patients cash.
+#
+# Waiving their cost-sharing does put money back in their pocket, and it is
+# expressly contemplated. The CMS ACCESS Model offers participants the
+# CMS-sponsored model patient incentive safe harbor at 42 CFR 1001.952(ii)(2)
+# "to ACCESS Participants who wish to forego collection of beneficiary
+# cost-sharing for OAPs as a beneficiary engagement incentive" (RFA p.32, p.40).
+#
+# (ii)(2) carries NO dollar cap, unlike (hh)'s $500. Its conditions are
+# different in kind: the incentive must advance a goal of the model, have a
+# direct connection to the patient's health care, be furnished by the
+# participant or an agent under its direction and control, be recorded and
+# available to the Secretary, and satisfy the model's own requirements. The
+# regulation also states a patient may retain what they are given.
+# --------------------------------------------------------------------------
+
+COST_SHARING_WAIVER = {
+    "mechanism": "waive_beneficiary_cost_sharing",
+    "available_under": "CMS ACCESS Model",
+    "safe_harbor": "42 CFR 1001.952(ii)(2) CMS-sponsored model patient incentive",
+    "annual_cap_usd_per_patient": None,     # (ii)(2) sets no dollar cap
+    "cash_allowed": False,                  # still never cash
+    "applies_to": "coinsurance and copays on the model's outcome-aligned payments",
+    "must_be_uniform": True,                # elections apply to all beneficiaries in a track
+    "conditions": [
+        "Must advance one or more goals of the CMS-sponsored model.",
+        "Must have a direct connection to the patient's health care.",
+        "Must be furnished by the participant, or an agent under its direction and control.",
+        "Records must be available to the Secretary on request.",
+        "Election is uniform across all beneficiaries in a track; it cannot be targeted.",
+    ],
+    "citation": "42 CFR 1001.952(ii)(2); CMS ACCESS Model Request for Applications v1.1, "
+                "pp. 32 and 40. https://www.cms.gov/priorities/innovation/files/access-rfa.pdf",
+    "caveat": "Our reading of the RFA and the regulation, not legal advice. The ACCESS "
+              "Participation Agreement -- which the FAQ says carries a broader "
+              "'Beneficiary Engagement Incentive' -- is not published, so the operative "
+              "limits are not publicly knowable. Counsel review required.",
+    "conflict": "The RFA scopes the (ii)(2) election to cost-sharing only, while the CMS "
+                "Technical FAQs assert a broader authority to furnish items including "
+                "devices under a 'Beneficiary Engagement Incentive' whose terms are "
+                "non-public. We could not resolve which controls, and do not collapse it.",
+}
+
+
+def estimate_cost_sharing_relief(open_gaps: int, coinsurance_rate: float = 0.20,
+                                 avg_service_usd: float = 0.0) -> dict:
+    """What a cost-sharing waiver would be worth to one patient.
+
+    Returns zero with a stated reason when the underlying service amount is not
+    known, rather than inventing one. ACCESS OAP amounts are published, but we
+    have not verified them, so the default is deliberately 0.
+    """
+    if avg_service_usd <= 0:
+        return {
+            "available": False,
+            "usd": 0.0,
+            "reason": ("Per-service ACCESS payment amounts not yet verified, so the "
+                       "waiver's dollar value is not estimated. The mechanism is real; "
+                       "the number would be a guess."),
+            "mechanism": COST_SHARING_WAIVER["mechanism"],
+            "safe_harbor": COST_SHARING_WAIVER["safe_harbor"],
+        }
+    usd = round(open_gaps * avg_service_usd * coinsurance_rate, 2)
+    return {
+        "available": True,
+        "usd": usd,
+        "basis": f"{open_gaps} services x ${avg_service_usd:.2f} x "
+                 f"{coinsurance_rate:.0%} coinsurance",
+        "mechanism": COST_SHARING_WAIVER["mechanism"],
+        "safe_harbor": COST_SHARING_WAIVER["safe_harbor"],
+    }

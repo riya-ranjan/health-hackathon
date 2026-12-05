@@ -17,6 +17,7 @@ struct Payload: Decodable {
     let patients: [String: Patient]
     let economics: Economics
     let rewardRules: RewardRules
+    let costSharingWaiver: CostSharingWaiver
 
     /// Measures in a stable display order: outcome measures first.
     var orderedMeasures: [Measure] {
@@ -281,6 +282,7 @@ struct Patient: Decodable, Identifiable {
     let actions: [PatientAction]
     let rewardsAwardedUsd: Double
     let context: PatientContext
+    let costSharingRelief: CostSharingRelief
     let trends: Trends
 
     /// Only the measures this patient is actually in the denominator for.
@@ -314,6 +316,29 @@ struct Economics: Decodable {
     let caveats: [String]
 
     var totalOpenGaps: Int { gapsByMeasure.values.reduce(0, +) }
+}
+
+/// Money back to the patient through the one door that is actually open:
+/// waiving what they owe, rather than paying them cash.
+struct CostSharingWaiver: Decodable {
+    let mechanism: String
+    let availableUnder: String
+    let safeHarbor: String
+    let annualCapUsdPerPatient: Double?
+    let cashAllowed: Bool
+    let appliesTo: String
+    let conditions: [String]
+    let citation: String
+    let caveat: String
+}
+
+struct CostSharingRelief: Decodable {
+    let available: Bool
+    let usd: Double
+    let reason: String?
+    let basis: String?
+    let mechanism: String
+    let safeHarbor: String
 }
 
 struct RewardRules: Decodable {
