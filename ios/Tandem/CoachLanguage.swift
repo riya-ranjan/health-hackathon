@@ -8,6 +8,52 @@ struct CoachProposal {
 
 protocol CoachLanguageModel {
     func propose(from message: String, answering topic: CoachTopic?) -> CoachProposal
+    func agentTurn(patientID: String, messages: [CoachAgentMessage], carePlan: CoachCarePlan?) async -> CoachAgentResult?
+}
+
+extension CoachLanguageModel {
+    func agentTurn(patientID: String, messages: [CoachAgentMessage], carePlan: CoachCarePlan?) async -> CoachAgentResult? {
+        nil
+    }
+}
+
+struct CoachAgentMessage: Encodable {
+    let role: String
+    let content: String
+}
+
+struct CoachAgentResult: Decodable {
+    struct Observation: Decodable {
+        let category: String
+        let text: String
+        let value: Double?
+    }
+
+    let mode: String
+    let reply: String?
+    let toolCalls: [String]?
+    let proposedObservations: [Observation]?
+
+    func appendUnambiguousDetails(to proposal: inout CoachProposal) {
+        let unclear = Set(proposal.needsClarification)
+        for observation in proposedObservations ?? [] {
+            switch observation.category {
+            case "exercise" where proposal.capture.movementMinutes == nil && !unclear.contains(.movement):
+                if let value = observation.value, (0...1440).contains(value) {
+                    proposal.capture.movementMinutes = Int(exactly: value)
+                }
+            case "sleep" where proposal.capture.sleepHours == nil && !unclear.contains(.sleep):
+                if let value = observation.value, (0...24).contains(value) { proposal.capture.sleepHours = value }
+            case "nutrition" where proposal.capture.nutrition == nil:
+                proposal.capture.nutrition = observation.text
+            case "mood" where proposal.capture.mood == nil:
+                proposal.capture.mood = observation.text
+            case "other" where proposal.capture.barriers == nil:
+                proposal.capture.barriers = observation.text
+            default: break
+            }
+        }
+    }
 }
 
 struct MockCoachLanguageModel: CoachLanguageModel {

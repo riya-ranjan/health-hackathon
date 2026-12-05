@@ -63,6 +63,7 @@ struct CoachChecks {
         assert(exercise["id"] as? String == earlier["id"] as? String)
         assert(exercise["value"] as? Int == 25 && exercise["unit"] as? String == "min")
         assert(exercise["provenance"] as? String == "patient_report" && exercise["source"] as? String == "ai_coach_mock")
+        assert(exercise["confirmation_status"] as? String == "confirmed")
         assert(exercise["recorded_at"] as? String != nil && exercise["observed_at"] as? String != nil)
         assert(json["patient_id"] as? String == "patient-one" && json["summary"] as? String != nil)
 

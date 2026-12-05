@@ -2,7 +2,7 @@ import SwiftUI
 
 struct CoachView: View {
     let patient: Patient
-    var language: any CoachLanguageModel = MockCoachLanguageModel()
+    var language: any CoachLanguageModel = RemoteCoachAgent()
     var sink: any CoachObservationSink = DemoCoachObservationSink()
 
     @State private var record = CoachRecord()
@@ -15,6 +15,9 @@ struct CoachView: View {
     @State private var resultMessage: String?
     @State private var showProgress = false
     @State private var showReview = false
+    @State private var showBooking = false
+    @State private var thinking = false
+    @State private var usingChatGPT = false
     @State private var publishTask: Task<Void, Never>?
     @FocusState private var composerFocused: Bool
 
@@ -22,6 +25,8 @@ struct CoachView: View {
         let id = UUID()
         let text: String
         var fromPatient = false
+        var toolCalls: [String] = []
+        var fromChatGPT = false
     }
 
     private struct Pending {
@@ -47,6 +52,9 @@ struct CoachView: View {
         .onAppear(perform: start)
         .sheet(isPresented: $showProgress) {
             CoachProgressView(patientID: patient.id, correction: beginCorrection)
+        }
+        .sheet(isPresented: $showBooking) {
+            VisitsView(patientID: patient.id, startBooking: true)
         }
         .confirmationDialog("Request a care-team review?", isPresented: $showReview,
                             titleVisibility: .visible) {
@@ -79,7 +87,7 @@ struct CoachView: View {
             Text("Health coach")
                 .font(CoachTokens.page)
                 .accessibilityAddTraits(.isHeader)
-            Text("Demo AI — not a clinician")
+            Text(usingChatGPT ? "AI coach (ChatGPT) — not a clinician" : "Demo AI — not a clinician")
                 .font(CoachTokens.label.weight(.medium))
                 .foregroundStyle(CoachTokens.muted)
         }
@@ -108,7 +116,9 @@ struct CoachView: View {
                     ForEach(messages) { message in
                         bubble(message)
                     }
-                    if let pending {
+                    if thinking {
+                        ProgressView("Coach is working…")
+                    } else if let pending {
                         confirmation(pending)
                     } else if let topic, replacing == nil {
                         quickReplies(topic)
@@ -156,17 +166,30 @@ struct CoachView: View {
 
     private func bubble(_ message: Message) -> some View {
         VStack(alignment: .leading, spacing: CoachTokens.space1) {
-            Text(message.fromPatient ? "You" : "Demo AI")
+            Text(message.fromPatient ? "You" : (message.fromChatGPT ? "ChatGPT" : "Demo AI"))
                 .font(CoachTokens.label.weight(.semibold))
                 .foregroundStyle(CoachTokens.muted)
             Text(message.text)
                 .font(CoachTokens.patientBody)
+            if !message.toolCalls.isEmpty {
+                Text("Used tool: \(message.toolCalls.joined(separator: ", "))")
+                    .font(CoachTokens.label)
+                    .foregroundStyle(CoachTokens.muted)
+            }
+            if message.toolCalls.contains("book_visit") {
+                Button("Open visit booking") { showBooking = true }
+                    .buttonStyle(CoachButtonStyle(primary: false))
+            }
+            if message.toolCalls.contains("request_clinician_review") {
+                Button("Request care-team review") { showReview = true }
+                    .buttonStyle(CoachButtonStyle(primary: false))
+            }
         }
         .padding(CoachTokens.space3)
         .background(message.fromPatient ? CoachTokens.surface : CoachTokens.surfaceMuted,
                     in: RoundedRectangle(cornerRadius: CoachTokens.cardRadius))
         .frame(maxWidth: .infinity, alignment: message.fromPatient ? .trailing : .leading)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: message.toolCalls.isEmpty ? .combine : .contain)
     }
 
     private func quickReplies(_ topic: CoachTopic) -> some View {
@@ -197,7 +220,7 @@ struct CoachView: View {
                         .frame(minHeight: CoachTokens.patientTarget)
                 }
             }
-            if pending == nil {
+            if pending == nil && !thinking {
                 HStack {
                     Text("Your message").font(CoachTokens.label.weight(.semibold))
                     Spacer()
@@ -310,18 +333,41 @@ struct CoachView: View {
 
     private func send() {
         let message = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !message.isEmpty else { return }
+        guard !message.isEmpty, !thinking else { return }
         composerFocused = false
         resultMessage = nil
         let correctionTopics = replacing?.capture.topics
         let context = correctionTopics.map { $0.count == 1 ? $0.first : nil } ?? topic
-        let proposal = language.propose(from: message, answering: context)
+        let local = language.propose(from: message, answering: context)
+        let turns = messages.suffix(5).map {
+            CoachAgentMessage(role: $0.fromPatient ? "user" : "assistant", content: String($0.text.prefix(1000)))
+        } + [CoachAgentMessage(role: "user", content: String(message.prefix(1000)))]
+        messages.append(Message(text: message, fromPatient: true))
+        thinking = true
+        Task {
+            let result = await language.agentTurn(patientID: patient.id, messages: turns, carePlan: record.carePlan)
+            var proposal = local
+            result?.appendUnambiguousDetails(to: &proposal)
+            usingChatGPT = result != nil
+            thinking = false
+            handleProposal(proposal, result: result, message: message, correctionTopics: correctionTopics)
+        }
+    }
+
+    private func handleProposal(_ proposal: CoachProposal, result: CoachAgentResult?, message: String,
+                                correctionTopics: [CoachTopic]?) {
         if let correctionTopics, Set(correctionTopics) != Set(proposal.capture.topics) {
             resultMessage = "Keep the same topics when correcting this check-in. Log new topics separately."
             return
         }
-        messages.append(Message(text: message, fromPatient: true))
+        if let result, let reply = result.reply {
+            messages.append(Message(text: reply, toolCalls: result.toolCalls ?? [], fromChatGPT: true))
+        }
         guard !proposal.capture.topics.isEmpty else {
+            if result != nil, proposal.needsClarification.isEmpty {
+                draft = ""
+                return
+            }
             let next = proposal.needsClarification.first ?? topic
             let help = next.map { "I couldn’t pick out a detail to save. Try a short reply like “\($0.example),” or choose a topic." }
                 ?? "I couldn’t pick out a detail to save. Choose a topic to try again."

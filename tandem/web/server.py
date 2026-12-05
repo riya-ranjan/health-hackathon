@@ -12,6 +12,7 @@ from pathlib import Path
 from threading import Lock
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from ..agent.coach import OpenAIModelBackend, run_coach
 from ..api.payload import build_payload
 from ..fhir import PatientFacts, load_panel
 from ..visit_prep import active_appointments, summarize_visit
@@ -44,6 +45,7 @@ INGEST_ROUTES = {
 class ClinicianApp:
     def __init__(self, panel: list[PatientFacts], as_of: date, root: Path):
         self.as_of = as_of
+        self.coach_backend = OpenAIModelBackend.from_env()
         self.panels = {facts.id: facts for facts in panel}
         self.payload = build_payload(panel, as_of)
         demo_ids = [item["patient_id"] for item in self.payload["worklist"][:3]]
@@ -58,6 +60,21 @@ class ClinicianApp:
         self.seen_imports: dict[Path, int] = {}
         self.import_lock = Lock()
         self.refresh()
+
+    def coach_turn(self, document: dict) -> dict:
+        if not isinstance(document, dict) or document.get("patient_id") not in self.panels:
+            raise LookupError("Synthetic patient not found")
+        turns = document.get("messages")
+        if not isinstance(turns, list) or not 1 <= len(turns) <= 6 or any(
+            not isinstance(turn, dict) or turn.get("role") not in ("user", "assistant")
+            or not isinstance(turn.get("content"), str) or not 0 < len(turn["content"]) <= 1000
+            for turn in turns
+        ) or turns[-1]["role"] != "user":
+            raise ValueError("Expected up to six short coach messages ending with a patient message")
+        goal = document.get("movement_minutes_per_day")
+        if type(goal) is not int or not 1 <= goal <= 1440:
+            goal = None
+        return run_coach(self.coach_backend, [{"role": t["role"], "content": t["content"]} for t in turns], goal)
 
     def ingest(self, adapter, document: dict, *, overwrite: bool = True) -> int:
         if not isinstance(document, dict):
@@ -170,14 +187,19 @@ def handler_for(app: ClinicianApp):
 
         def do_POST(self) -> None:
             path = urlsplit(self.path).path
+            coach = path == "/api/coach/agent"
             review = re.fullmatch(r"/api/brief/([^/]+)/review", path)
-            if path not in INGEST_ROUTES and not review:
+            if path not in INGEST_ROUTES and not review and not coach:
                 return self._json({"error": "Route not found"}, HTTPStatus.NOT_FOUND)
+            if coach and (self.headers.get("X-Tandem-Demo") != "coach" or self.headers.get("Origin")):
+                return self._json({"error": "Native synthetic demo only"}, HTTPStatus.FORBIDDEN)
             try:
                 length = int(self.headers.get("Content-Length", "0"))
-                if not 0 < length <= 2_000_000:
+                if not 0 < length <= (50_000 if coach else 2_000_000):
                     raise ValueError("Expected a JSON body under 2 MB")
                 document = json.loads(self.rfile.read(length))
+                if coach:
+                    return self._json(app.coach_turn(document))
                 if review:
                     if not isinstance(document, dict) or type(document.get("reviewed")) is not bool:
                         raise ValueError("reviewed must be a boolean")

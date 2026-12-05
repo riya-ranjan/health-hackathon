@@ -11,6 +11,7 @@ struct VisitsView: View {
     }
 
     let patientID: String
+    var startBooking = false
     @State private var store: (any AppointmentService)?
     @State private var path: [Route] = []
 
@@ -39,8 +40,8 @@ struct VisitsView: View {
             }
         }
         .task(id: patientID) {
-            path = []
             store = MockAppointmentService(patientID: patientID, export: .demo)
+            path = startBooking ? [.booking(nil)] : []
         }
         .tint(VisitTokens.primary)
     }
