@@ -1,0 +1,215 @@
+{
+  "escalations" : [
+    {
+      "reason" : "Home BP above the AHA review threshold (>180 systolic or >120 diastolic).",
+      "recorded_at" : "2026-12-02T18:20:00Z"
+    },
+    {
+      "reason" : "Patient described symptoms.",
+      "recorded_at" : "2026-12-02T18:20:00Z"
+    }
+  ],
+  "generated_at" : "2026-12-05T15:30:00Z",
+  "goals" : [
+    {
+      "category" : "exercise",
+      "progress" : 25,
+      "target" : 30
+    }
+  ],
+  "observations" : [
+    {
+      "category" : "exercise",
+      "flag" : "none",
+      "id" : "B03EDE30-82B6-4434-95A9-DA4987F46B04-exercise",
+      "observed_at" : "2026-12-05T15:30:00Z",
+      "provenance" : "patient_report",
+      "recorded_at" : "2026-12-05T15:30:00Z",
+      "source" : "ai_coach_mock",
+      "unit" : "min",
+      "value" : 25
+    },
+    {
+      "category" : "nutrition",
+      "flag" : "none",
+      "id" : "B03EDE30-82B6-4434-95A9-DA4987F46B04-nutrition",
+      "observed_at" : "2026-12-05T15:30:00Z",
+      "provenance" : "patient_report",
+      "recorded_at" : "2026-12-05T15:30:00Z",
+      "source" : "ai_coach_mock",
+      "text" : "I had yogurt and fruit for breakfast"
+    },
+    {
+      "category" : "sleep",
+      "flag" : "none",
+      "id" : "B03EDE30-82B6-4434-95A9-DA4987F46B04-sleep",
+      "observed_at" : "2026-12-05T15:30:00Z",
+      "provenance" : "patient_report",
+      "recorded_at" : "2026-12-05T15:30:00Z",
+      "source" : "ai_coach_mock",
+      "unit" : "hr",
+      "value" : 7.5
+    },
+    {
+      "category" : "symptom",
+      "flag" : "none",
+      "id" : "B03EDE30-82B6-4434-95A9-DA4987F46B04-symptom",
+      "observed_at" : "2026-12-05T15:30:00Z",
+      "provenance" : "patient_report",
+      "recorded_at" : "2026-12-05T15:30:00Z",
+      "source" : "ai_coach_mock",
+      "text" : "None reported"
+    },
+    {
+      "category" : "blood_pressure",
+      "flag" : "escalate",
+      "id" : "B03EDE30-82B6-4434-95A9-DA4987F46B03-blood_pressure",
+      "observed_at" : "2026-12-02T18:20:00Z",
+      "provenance" : "patient_report",
+      "recorded_at" : "2026-12-02T18:20:00Z",
+      "source" : "ai_coach_mock",
+      "unit" : "mmHg",
+      "value" : 184,
+      "value2" : 121
+    },
+    {
+      "category" : "medication_adherence",
+      "flag" : "none",
+      "id" : "B03EDE30-82B6-4434-95A9-DA4987F46B03-medication_adherence",
+      "observed_at" : "2026-12-02T18:20:00Z",
+      "provenance" : "patient_report",
+      "recorded_at" : "2026-12-02T18:20:00Z",
+      "source" : "ai_coach_mock",
+      "value" : "taken"
+    },
+    {
+      "category" : "symptom",
+      "flag" : "escalate",
+      "id" : "B03EDE30-82B6-4434-95A9-DA4987F46B03-symptom",
+      "observed_at" : "2026-12-02T18:20:00Z",
+      "provenance" : "patient_report",
+      "recorded_at" : "2026-12-02T18:20:00Z",
+      "source" : "ai_coach_mock",
+      "text" : "I felt dizzy"
+    },
+    {
+      "category" : "blood_pressure",
+      "flag" : "none",
+      "id" : "B03EDE30-82B6-4434-95A9-DA4987F46B02-blood_pressure",
+      "observed_at" : "2026-11-29T18:15:00Z",
+      "provenance" : "patient_report",
+      "recorded_at" : "2026-11-29T18:15:00Z",
+      "source" : "ai_coach_mock",
+      "unit" : "mmHg",
+      "value" : 142,
+      "value2" : 92
+    },
+    {
+      "category" : "exercise",
+      "flag" : "none",
+      "id" : "B03EDE30-82B6-4434-95A9-DA4987F46B02-exercise",
+      "observed_at" : "2026-11-29T18:15:00Z",
+      "provenance" : "patient_report",
+      "recorded_at" : "2026-11-29T18:15:00Z",
+      "source" : "ai_coach_mock",
+      "unit" : "min",
+      "value" : 20
+    },
+    {
+      "category" : "symptom",
+      "flag" : "none",
+      "id" : "B03EDE30-82B6-4434-95A9-DA4987F46B02-symptom",
+      "observed_at" : "2026-11-29T18:15:00Z",
+      "provenance" : "patient_report",
+      "recorded_at" : "2026-11-29T18:15:00Z",
+      "source" : "ai_coach_mock",
+      "text" : "None reported"
+    },
+    {
+      "category" : "mood",
+      "flag" : "none",
+      "id" : "B03EDE30-82B6-4434-95A9-DA4987F46B02-mood",
+      "observed_at" : "2026-11-29T18:15:00Z",
+      "provenance" : "patient_report",
+      "recorded_at" : "2026-11-29T18:15:00Z",
+      "source" : "ai_coach_mock",
+      "text" : "My mood was good"
+    },
+    {
+      "category" : "medication_adherence",
+      "flag" : "watch",
+      "id" : "B03EDE30-82B6-4434-95A9-DA4987F46B01-medication_adherence",
+      "observed_at" : "2026-11-26T18:30:00Z",
+      "provenance" : "patient_report",
+      "recorded_at" : "2026-11-26T18:30:00Z",
+      "source" : "ai_coach_mock",
+      "value" : "missed"
+    },
+    {
+      "category" : "sleep",
+      "flag" : "none",
+      "id" : "B03EDE30-82B6-4434-95A9-DA4987F46B01-sleep",
+      "observed_at" : "2026-11-26T18:30:00Z",
+      "provenance" : "patient_report",
+      "recorded_at" : "2026-11-26T18:30:00Z",
+      "source" : "ai_coach_mock",
+      "unit" : "hr",
+      "value" : 6
+    },
+    {
+      "category" : "other",
+      "flag" : "none",
+      "id" : "B03EDE30-82B6-4434-95A9-DA4987F46B01-other",
+      "observed_at" : "2026-11-26T18:30:00Z",
+      "provenance" : "patient_report",
+      "recorded_at" : "2026-11-26T18:30:00Z",
+      "source" : "ai_coach_mock",
+      "text" : "Rain made it hard to get outside"
+    },
+    {
+      "category" : "blood_pressure",
+      "flag" : "none",
+      "id" : "B03EDE30-82B6-4434-95A9-DA4987F46B00-blood_pressure",
+      "observed_at" : "2026-11-23T18:00:00Z",
+      "provenance" : "patient_report",
+      "recorded_at" : "2026-11-23T18:00:00Z",
+      "source" : "ai_coach_mock",
+      "unit" : "mmHg",
+      "value" : 146,
+      "value2" : 94
+    },
+    {
+      "category" : "medication_adherence",
+      "flag" : "none",
+      "id" : "B03EDE30-82B6-4434-95A9-DA4987F46B00-medication_adherence",
+      "observed_at" : "2026-11-23T18:00:00Z",
+      "provenance" : "patient_report",
+      "recorded_at" : "2026-11-23T18:00:00Z",
+      "source" : "ai_coach_mock",
+      "value" : "taken"
+    },
+    {
+      "category" : "exercise",
+      "flag" : "none",
+      "id" : "B03EDE30-82B6-4434-95A9-DA4987F46B00-exercise",
+      "observed_at" : "2026-11-23T18:00:00Z",
+      "provenance" : "patient_report",
+      "recorded_at" : "2026-11-23T18:00:00Z",
+      "source" : "ai_coach_mock",
+      "unit" : "min",
+      "value" : 10
+    },
+    {
+      "category" : "nutrition",
+      "flag" : "none",
+      "id" : "B03EDE30-82B6-4434-95A9-DA4987F46B00-nutrition",
+      "observed_at" : "2026-11-23T18:00:00Z",
+      "provenance" : "patient_report",
+      "recorded_at" : "2026-11-23T18:00:00Z",
+      "source" : "ai_coach_mock",
+      "text" : "I had oatmeal for breakfast"
+    }
+  ],
+  "patient_id" : "dd1b90e8-cd5d-474e-d66a-e7b4f89f8977",
+  "summary" : "Mock coaching draft: 5 patient-confirmed check-ins covering Blood pressure, Medication, Movement, Food, Sleep, Symptoms, Mood, Barriers. Patient-reported; clinician review required."
+}

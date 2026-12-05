@@ -1,0 +1,34 @@
+import json
+from datetime import date
+from http.server import ThreadingHTTPServer
+from threading import Thread
+from urllib.request import urlopen
+
+from tandem.fhir import Obs, PatientFacts
+from tandem.web.server import ClinicianApp, handler_for
+
+
+def test_clinician_panel_serves_payload_and_provider_pages(tmp_path):
+    patient = PatientFacts(
+        "demo-id", "Demo Patient", "1955-01-01", "female",
+        conditions=[{"code": "59621000", "onset": "2020-01-01"}],
+        observations=[Obs("8480-6", "2026-11-10", 149, "mmHg", "ehr"),
+                      Obs("8462-4", "2026-11-10", 95, "mmHg", "ehr")],
+    )
+    app = ClinicianApp([patient], date(2026, 12, 5), tmp_path)
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler_for(app)) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base = f"http://127.0.0.1:{server.server_port}"
+        try:
+            with urlopen(base + "/api/panel", timeout=5) as response:
+                assert response.headers.get_content_type() == "application/json"
+                assert "demo-id" in json.load(response)["patients"]
+            for route in ("/provider", "/provider/patients/demo-id"):
+                with urlopen(base + route, timeout=5) as response:
+                    assert b"/static/provider/provider.js" in response.read()
+            with urlopen(base + "/static/provider/provider.js", timeout=5) as response:
+                assert b"/api/panel" in response.read()
+        finally:
+            server.shutdown()
+            thread.join()

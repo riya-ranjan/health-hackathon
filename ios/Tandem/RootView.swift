@@ -1,45 +1,15 @@
 import SwiftUI
 
-/// The two sides of the app sit under different law, so they are deliberately
-/// separate surfaces rather than two tabs of one. The switcher exists because
-/// this is a demo of both; a shipped build would be one or the other per login.
 struct RootView: View {
     let payload: Payload
-    // Launch straight into one side with `-patient` / `-provider`, so the demo
-    // (and a screenshot run) can open on either without tapping through.
-    @State private var side: Side = ProcessInfo.processInfo.arguments.contains("-patient")
-        ? .patient : .provider
-
-    enum Side: String, CaseIterable {
-        case provider = "Provider"
-        case patient  = "Patient"
-    }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Picker("", selection: $side) {
-                ForEach(Side.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 20)
-            .padding(.top, 8)
-            .padding(.bottom, 10)
+        PatientTabsView(payload: payload)
             .background(Theme.ground)
-
-            Divider().overlay(Theme.hairline)
-
-            switch side {
-            case .provider:
-                ProviderPanelView(payload: payload)
-            case .patient:
-                PatientTabsView(payload: payload)
-            }
-        }
-        .background(Theme.ground)
     }
 }
 
-/// The patient side. Three screens, no clinical interpretation on any of them.
+/// The patient side. No clinical interpretation on any screen.
 struct PatientTabsView: View {
     let payload: Payload
 
@@ -55,8 +25,12 @@ struct PatientTabsView: View {
             TabView {
                 PatientTodayView(patient: patient, payload: payload)
                     .tabItem { Label("Today", systemImage: "checkmark.circle") }
+                CoachView(patient: patient)
+                    .tabItem { Label("Coach", systemImage: "bubble.left.and.bubble.right") }
                 LogReadingView(patient: patient)
                     .tabItem { Label("Log", systemImage: "square.and.pencil") }
+                VisitsView(patientID: patient.id)
+                    .tabItem { Label("Visits", systemImage: "video") }
                 RewardsView(patient: patient, payload: payload)
                     .tabItem { Label("Support", systemImage: "gift") }
             }

@@ -9,6 +9,7 @@ __pycache__/
 data/panel/*
 !data/panel/.gitkeep
 data/raw/
+data/runtime/
 node_modules/
 ios/build/
 *.xcuserstate
