@@ -119,7 +119,12 @@ def adapt_coach(document: dict, *, mock_seed: bool = False) -> dict:
     goals = records(document, "goals", optional=True)
     for goal in goals:
         required(goal, "category")
-        required(goal, "target")
+        # Two producers, two shapes: the demo seed writes a prose target
+        # ("Walk 20 minutes on 3 days each week"), while the iOS coach writes a
+        # number of minutes. Accept either rather than forcing one to lie.
+        target = goal.get("target")
+        if not numeric(target) and not (isinstance(target, str) and target.strip()):
+            raise ValueError("Goal target must be a number or a nonempty string")
     escalations = records(document, "escalations", optional=True)
     for escalation in escalations:
         timestamp(escalation["recorded_at"])
@@ -130,23 +135,31 @@ def adapt_coach(document: dict, *, mock_seed: bool = False) -> dict:
         metric = COACH_METRICS[item["category"]]
         recorded = item["recorded_at"]
         timestamp(recorded)
-        value = item["value"]
-        if (value is not None and not numeric(value)) or not isinstance(item["text"], str):
-            raise ValueError("Expected a nullable number and text in the coaching observation")
+        value = item.get("value")
+        text = item.get("text")
+        # Medication adherence carries a categorical value ("taken"/"missed");
+        # every other metric carries a number. Both may be absent.
+        if metric == "medication":
+            if value is not None and value not in ("taken", "missed"):
+                raise ValueError("Medication adherence must be 'taken' or 'missed'")
+        elif value is not None and not numeric(value):
+            raise ValueError("Expected a nullable number in the coaching observation")
+        if text is not None and not isinstance(text, str):
+            raise ValueError("Coaching observation text must be a string when present")
         if metric == "bp":
             diastolic = item.get("value2")
             if diastolic is not None and not numeric(diastolic):
                 raise ValueError("Diastolic BP must be numeric or null")
-            if (value is not None or diastolic is not None) and item["unit"] != "mmHg":
+            if (value is not None or diastolic is not None) and item.get("unit") != "mmHg":
                 raise ValueError("Coaching BP values must be in mmHg")
             value = {"systolic": value, "diastolic": diastolic}
         observations.append({
             "id": required(item, "id"), "patientId": patient_id, "metric": metric, "value": value,
-            "unit": item["unit"], "observedAt": item.get("observed_at") or recorded,
+            "unit": item.get("unit"), "observedAt": item.get("observed_at") or recorded,
             "recordedAt": recorded, "source": "patient_report",
             "confirmationStatus": "confirmed" if item.get("confirmation_status") == "confirmed"
             else "unconfirmed",
-            "context": item["text"], "integrationSource": integration_source,
+            "context": text, "integrationSource": integration_source,
             "coaching": True, "flag": item["flag"], "messageRef": item.get("message_ref"),
         })
         timestamp(observations[-1]["observedAt"])
