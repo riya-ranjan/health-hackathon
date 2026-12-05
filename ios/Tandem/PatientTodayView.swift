@@ -8,6 +8,8 @@ import SwiftUI
 struct PatientTodayView: View {
     let patient: Patient
     let payload: Payload
+    let store: AccountStore
+    @State private var showAccount = false
 
     var body: some View {
         ScrollView {
@@ -22,18 +24,32 @@ struct PatientTodayView: View {
             .padding(.bottom, 32)
         }
         .background(Theme.ground)
-    }
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(greeting).font(Theme.serif(27, .semibold)).foregroundStyle(Theme.ink)
-            Text("From your care team")
-                .font(Theme.label(13, .regular)).foregroundStyle(Theme.muted)
+        .sheet(isPresented: $showAccount) {
+            AccountSheet(store: store, patient: patient)
         }
     }
 
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(greeting).font(Theme.serif(27, .semibold)).foregroundStyle(Theme.ink)
+                Text("From your care team")
+                    .font(Theme.label(13, .regular)).foregroundStyle(Theme.muted)
+            }
+            Spacer()
+            Button { showAccount = true } label: {
+                Image(systemName: "person.crop.circle")
+                    .font(.system(size: 25))
+                    .foregroundStyle(Theme.muted)
+            }
+        }
+    }
+
+    /// Greet the account holder by the name they gave, not the record's name.
     private var greeting: String {
-        let first = patient.name.split(separator: " ").first.map(String.init) ?? "Hello"
+        let first = store.account?.firstName
+            ?? patient.name.split(separator: " ").first.map(String.init)
+            ?? "Hello"
         return "Hello, \(first)"
     }
 

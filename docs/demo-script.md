@@ -5,8 +5,12 @@ Judging: Impact 30 · AI innovation & technical excellence 30 · Feasibility
 
 A working demo beats slides, so the app is on screen from second 15 to the end.
 
-**Before you start:** `./demo.sh detail` — opens on Jimmy Friesen. Have the simulator
-already booted; don't build on stage.
+**Before you start:** two things on screen, because the two sides are two programs.
+
+1. `./demo.sh web` — the provider panel in a browser, Jimmy Friesen already selected.
+2. `./demo.sh` — the patient app on the simulator, already signed in.
+
+Have both up and the simulator booted. Don't build on stage.
 
 ---
 
@@ -18,7 +22,7 @@ already booted; don't build on stage.
 > table, because finding which patient needs which test means someone combing an EHR by
 > hand.
 
-## 0:20 – 1:05 · The provider side *(swipe back to the panel)*
+## 0:20 – 1:05 · The provider side *(browser)*
 
 > A 100-patient panel, five measures, **45 open gaps**. Blood pressure control 62.5%.
 > Kidney evaluation 54.5%.
@@ -34,7 +38,7 @@ already booted; don't build on stage.
 > Sixty-year-old man. BP 143/109, HbA1c 11.1%, stage 3 kidney disease — and he's one of
 > the five whose kidney monitoring is half-finished.
 
-## 1:05 – 1:50 · The agentic layer *(scroll to the plan)*
+## 1:05 – 1:50 · The agentic layer *(browser, scroll to the plan)*
 
 > This is the part we'd point at. **Every recommendation here is built from this
 > patient's own record, and none of it is a model guessing.**
@@ -67,11 +71,12 @@ already booted; don't build on stage.
 > *(point at "can't verify")* **A gap we can't verify is never reported as closed.**
 > FDA's January 2026 guidance, Criterion 4(d), *requires* surfacing missing data.
 
-## 2:10 – 2:35 · The patient side, deliberately dumber *(switch to Patient)*
+## 2:10 – 2:35 · The patient side, deliberately dumber *(switch to the phone)*
 
 > Same person, his phone. Two things to do. Plain language.
 >
-> This side is **deliberately more constrained than the provider side, because the law
+> Different program, different device. **This side is deliberately more constrained,
+> because the law
 > is different.** FDA's exemption covers recommendations to a *clinician.* Quote:
 > "software functions that support or provide recommendations to patients — not HCPs —
 > meet the definition of a device." So the patient side never tells him which test he
@@ -90,7 +95,7 @@ already booted; don't build on stage.
 
 ## 2:35 – 2:50 · What it's worth, honestly
 
-*(swipe back to the panel, scroll to Open gap value)*
+*(back to the browser, scroll to Open gap value)*
 
 > Thirteen open gaps on this panel are worth **$73 to $2,350.**
 >

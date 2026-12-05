@@ -8,15 +8,26 @@ precisely-defined quality measures. The measures are public and exactly specifie
 money is real, and practices routinely leave it on the table because finding which
 patient needs which action means someone manually combing an EHR.
 
-- **Provider view** — the panel ranked by which open care gap is most worth closing
-  next, the specific order to place, and the measure it satisfies.
-- **Patient view** — the one or two things that person should do next, in plain
-  language, plus the in-kind support they've earned.
+Two surfaces over one engine, and they are deliberately separate programs:
+
+- **Provider panel — a web app.** The panel ranked by which open care gap is most
+  worth closing next, the specific order to place, and the measure it satisfies.
+  A clinician works a 100-patient list on a desktop, not a phone.
+- **Patient app — iPhone.** The one or two things that person should do next, in
+  plain language, plus the support they've earned. Sign-up, sign-in, and a linked
+  record.
+
+**The split is also a legal boundary, not just a form factor.** The provider view is
+Non-Device CDS under 21st Century Cures §520(o)(1)(E). Anything that recommends to a
+*patient* gets no such exemption and must stay inside General Wellness. Shipping them
+as two programs makes that boundary structural instead of a matter of which tab is
+selected.
 
 ```bash
-./demo.sh            # provider panel
-./demo.sh patient    # patient side
-./demo.sh detail     # straight to the demo patient
+./demo.sh            # patient app, already signed in
+./demo.sh signup     # patient app, starting at the account screen
+./demo.sh web        # provider panel at http://localhost:8787
+./demo.sh provider   # provider panel on the phone (fallback only)
 ```
 
 ---
@@ -33,7 +44,7 @@ reported readings     ─┘   (fhir/)      (plain dict)    (deterministic)    �
                                                                            │
                                             ┌──────────────────────────────┴───────┐
                                             ▼                                      ▼
-                                      provider UI                            patient UI
+                                 provider panel (web)                  patient app (iOS)
 ```
 
 **The measure engine contains no model.** Whether a patient is in a measure's

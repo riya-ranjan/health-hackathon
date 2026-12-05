@@ -1,21 +1,27 @@
 #!/usr/bin/env bash
-# Build and launch Tandem on the iPhone simulator, from a clean checkout.
+# Build and launch Tandem, from a clean checkout.
 #
-#   ./demo.sh            provider panel
-#   ./demo.sh patient    patient side
-#   ./demo.sh detail     straight to the demo patient
+# The provider panel is a WEB app; the iPhone app is the patient side.
+#
+#   ./demo.sh            patient side, already signed in
+#   ./demo.sh signup     patient side, starting at the account screen
+#   ./demo.sh web        serve the provider panel at http://localhost:8787
+#   ./demo.sh provider   provider panel on the phone (fallback only)
 set -euo pipefail
 cd "$(dirname "$0")"
 
 DEVICE="${TANDEM_DEVICE:-iPhone 17 Pro}"
 BUNDLE="health.tandem.app"
-MODE="${1:-provider}"
+PORT="${TANDEM_PORT:-8787}"
+MODE="${1:-patient}"
 
 case "$MODE" in
+  patient)  ARG="-signedin" ;;
+  signup)   ARG="-signout"  ;;
   provider) ARG="-provider" ;;
-  patient)  ARG="-patient"  ;;
   detail)   ARG="-detail"   ;;
-  *) echo "usage: ./demo.sh [provider|patient|detail]" >&2; exit 2 ;;
+  web)      ARG="" ;;
+  *) echo "usage: ./demo.sh [patient|signup|web|provider|detail]" >&2; exit 2 ;;
 esac
 
 say() { printf '\033[1m==>\033[0m %s\n' "$1"; }
@@ -32,6 +38,17 @@ fi
 say "Building payload"
 .venv/bin/tandem payload -o web/payload.json
 cp web/payload.json ios/Tandem/Resources/payload.json
+
+# The provider panel is a static page over the same payload; nothing to build.
+if [ "$MODE" = "web" ]; then
+  if [ ! -f web/index.html ]; then
+    echo "web/index.html is not on this branch (see branch provider-web-reference)" >&2
+    exit 1
+  fi
+  say "Serving the provider panel at http://localhost:$PORT"
+  open "http://localhost:$PORT" 2>/dev/null || true
+  exec python3 -m http.server "$PORT" --bind 127.0.0.1 --directory web
+fi
 
 # 2. The Xcode project is generated, not committed.
 if [ ! -d ios/Tandem.xcodeproj ]; then
